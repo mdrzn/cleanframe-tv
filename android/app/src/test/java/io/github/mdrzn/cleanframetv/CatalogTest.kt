@@ -56,10 +56,29 @@ class CatalogTest {
 
     @Test fun configSplitsInputNamesFromWebPreferences() {
         val config = Catalog.splitConfig("""{"home":["primevideo","input.hw5"],"inputNames":{"input.hw5":"Nintendo Switch","input.hw6":"PC"},"clock":"24"}""")
-        assertEquals(mapOf("input.hw5" to "Nintendo Switch", "input.hw6" to "PC"), config.inputNames)
+        assertEquals(mapOf("input.hw5" to "Nintendo Switch", "input.hw6" to "PC"), config.names)
         assertFalse(config.web.contains("inputNames"))
         assertTrue(config.web.contains("\"clock\":\"24\""))
         assertNull(config.buttons)
+    }
+
+    @Test fun configSplitsAppNamesIntoTheSameNames() {
+        val config = Catalog.splitConfig("""{"appNames":{"org.example.player":"Video Player"},"inputNames":{"input.hw6":"PC"}}""")
+        assertEquals(mapOf("input.hw6" to "PC", "org.example.player" to "Video Player"), config.names)
+        assertEquals("{}", config.web)
+    }
+
+    @Test fun appsUseCustomNamesAndSortByThem() {
+        val apps = Catalog.apps(
+            listOf(
+                AppCandidate("org.example.player", "Player", leanback = true),
+                AppCandidate("com.netflix.ninja", "Netflix", leanback = true),
+                AppCandidate("org.jellyfin.androidtv", "Jellyfin", leanback = true),
+            ),
+            self,
+            mapOf("org.example.player" to " Video Player ", "org.jellyfin.androidtv" to " "),
+        )
+        assertEquals(listOf("Jellyfin", "Netflix", "Video Player"), apps.map { it.name }) // blank name keeps the app's own
     }
 
     @Test fun configSplitsButtonsKeepingOnlyNumericKeycodes() {

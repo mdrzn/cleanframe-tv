@@ -2,7 +2,7 @@
 :root{
   --ink:#f4f4f1;
   --ease:cubic-bezier(.2,.7,.2,1);
-  --t:180ms;
+  --t:150ms;
   --plate:linear-gradient(170deg,rgba(255,255,255,.30),rgba(255,255,255,.16) 58%,rgba(255,255,255,.22));
   --plate-edge:inset 0 1px 0 rgba(255,255,255,.34);
   --lift:linear-gradient(170deg,rgba(255,255,255,.44),rgba(255,255,255,.27) 58%,rgba(255,255,255,.34));
@@ -608,3 +608,17 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000}
 .stage.is-photo-mode .utils,.stage.is-photo-mode .util-focus-label,.stage.is-photo-mode .app-focus-name,.stage.is-photo-mode .ut-lens,.stage.is-photo-mode .dock,.stage.is-photo-mode .cue,.stage.is-photo-mode .dock-action,.stage.is-photo-mode .ph-scene,.stage.is-photo-mode .bg .scrim,.stage.is-photo-mode .bg .shade,.stage.is-photo-mode .bg .ph-dim,.stage.is-photo-mode .bg .ph-scrim,.stage.is-photo-mode .bg .ph-col,.stage.is-photo-mode .bg .ut-dim{opacity:0!important;pointer-events:none}
 .photo-caption{position:absolute;right:140px;bottom:72px;max-width:900px;text-align:right;font-family:var(--font-ui-family),Manrope,sans-serif;font-weight:500;font-size:26px;line-height:1.35;color:#fffbf4;text-shadow:0 1px 2px rgba(14,10,6,.5),0 2px 10px rgba(14,10,6,.32);opacity:0;transition:opacity .45s ease;pointer-events:none}
 .stage.is-photo-mode .photo-caption{opacity:.9}
+
+#tools, #night { position:absolute; inset:0; z-index:200; background:rgba(5,9,15,.58); }
+#tools { display:flex; align-items:center; justify-content:center; text-align:left; font:500 30px Manrope,sans-serif; color:#f6f7fa; }
+#tools[hidden], #night[hidden], #offline[hidden] {display:none}
+#tools section { width:850px; padding:42px; border-radius:36px; background:#192029; box-shadow:0 12px 60px #0005; }
+#tools h2 { font-size:42px; line-height:1.2; margin:0 12px 18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#tools p, #tools footer { margin:16px 12px; font-size:24px; color:#c6cfd9; line-height:1.35 }
+#tools footer { margin:24px 12px 0 }
+.tool-row { display:flex; align-items:center; justify-content:space-between; height:78px; padding:0 22px; border-radius:18px }
+.tool-row span,.tool-row b { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.tool-row b { font-size:24px; max-width:48%; padding-left:16px }
+.tool-row.selected { background:#f6f7fa; color:#171e26 }
+#night { pointer-events:none; z-index:220; background:rgba(8,5,0,.32) }
+#offline { position:absolute; top:26px; left:50%; transform:translateX(-50%); background:#171e26; color:white; padding:10px 24px; border-radius:32px; z-index:150; font:500 24px Manrope,sans-serif }

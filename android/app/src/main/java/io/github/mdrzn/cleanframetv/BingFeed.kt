@@ -27,11 +27,12 @@ class BingFeed(private val context: Context, private val photos: Photos, private
 
     fun refresh(force: Boolean) {
         val now = System.currentTimeMillis()
-        if (!force && prefs.getString(SOURCE, null) != BING) return
+        if (prefs.getString(SOURCE, null) != BING) return
         if (!force && now - prefs.getLong(CHECKED, 0L) < INTERVAL_MS) return
         if (!running.compareAndSet(false, true)) return
         executor.execute {
             try {
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
                 val changed = update()
                 prefs.edit().putLong(CHECKED, System.currentTimeMillis()).apply()
                 if (changed) onUpdated()
@@ -41,6 +42,11 @@ class BingFeed(private val context: Context, private val photos: Photos, private
                 running.set(false)
             }
         }
+    }
+
+    fun keep(json: String) {
+        val ids = JSONArray(json)
+        prefs.edit().putStringSet("pinned", (0 until ids.length()).map { ids.getString(it) }.toSet()).apply()
     }
 
     fun close() = executor.shutdownNow()
@@ -55,26 +61,43 @@ class BingFeed(private val context: Context, private val photos: Photos, private
             for (i in 0 until existing.length()) existing.optJSONObject(i)?.let { entries[it.optString("id")] = it.toString() }
         } catch (e: Exception) { /* rebuild */ }
         var changed = false
+        fun publish() {
+            val tmp = File(photos.root, "photos.json.tmp")
+            tmp.writeText(entries.keys.sortedDescending().joinToString(",", "[", "]") { entries.getValue(it) })
+            check(tmp.renameTo(photos.catalogue))
+        }
+        var failed = false
         for (item in items) {
+            if (Thread.currentThread().isInterrupted || prefs.getString(SOURCE, null) != BING) return changed
             if (entries.containsKey(item.id) && File(photos.root, "wallpapers/${item.id}.jpg").isFile) continue
             val download = File(context.cacheDir, "${item.id}.download")
             try {
+                if (changed) Thread.sleep(800)
                 download.writeBytes(get(item.url))
+                if (prefs.getString(SOURCE, null) != BING) return changed
                 val meta = PhotoMaker.make(download, photos.root, item.id)
                 entries[item.id] = meta.entryJson(item.id, item.title, item.caption)
+                if (!changed) { publish(); onUpdated() }
                 changed = true
                 Log.i(AndroidCatalog.TAG, "Bing photo ready: ${item.id} (${item.title})")
+            } catch (e: InterruptedException) {
+                throw e
+            } catch (e: Exception) {
+                failed = true
+                Log.w(AndroidCatalog.TAG, "Skipped ${item.id}: ${e.message}")
             } finally {
                 download.delete()
             }
         }
-        val keep = entries.keys.sortedDescending().take(KEEP).toSet()
-        for (id in entries.keys.toList()) if (id !in keep) { entries.remove(id); deleteFiles(id); changed = true }
-        if (changed) {
-            val tmp = File(photos.root, "photos.json.tmp")
-            tmp.writeText(keep.sortedDescending().joinToString(",", "[", "]") { entries.getValue(it) })
-            tmp.renameTo(photos.catalogue)
+        val keep = entries.keys.sortedDescending().take(KEEP).toSet() + prefs.getStringSet("pinned", emptySet()).orEmpty()
+        val expired = entries.keys.filterNot { it in keep }
+        expired.forEach { entries.remove(it) }
+        if (changed || expired.isNotEmpty()) {
+            publish()
+            expired.forEach { deleteFiles(it) }
+            changed = true
         }
+        if (failed) Log.w(AndroidCatalog.TAG, "Partial Bing update")
         return changed
     }
 
@@ -88,7 +111,7 @@ class BingFeed(private val context: Context, private val photos: Photos, private
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 10_000
         connection.readTimeout = 30_000
-        connection.setRequestProperty("User-Agent", "CleanFrameTV/0.1 (Android TV launcher)")
+        connection.setRequestProperty("User-Agent", "CleanFrameTV/0.4 (Android TV launcher)")
         try {
             if (connection.responseCode != 200) throw IllegalStateException("HTTP ${connection.responseCode} for $url")
             return connection.inputStream.use { it.readBytes() }

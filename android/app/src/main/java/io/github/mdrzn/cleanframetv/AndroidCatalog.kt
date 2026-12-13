@@ -21,10 +21,11 @@ class AndroidCatalog(private val context: Context) {
     private val iconDir = File(context.filesDir, "icons").apply { mkdirs() }
     @Volatile private var inputIds: Map<String, String> = emptyMap()
 
-    fun entries(): List<CatalogEntry> {
-        val apps = Catalog.apps(appCandidates(), context.packageName)
+    @Synchronized fun entries(): List<CatalogEntry> {
+        val names = names()
+        val apps = Catalog.apps(appCandidates(), context.packageName, names)
         apps.forEach { exportIcon(it.appId) }
-        val inputs = Catalog.inputs(inputCandidates(), inputNames())
+        val inputs = Catalog.inputs(inputCandidates(), names)
         inputIds = inputs.associate { it.entry.appId to it.inputId }
         return apps + inputs.map { it.entry }
     }
@@ -54,10 +55,11 @@ class AndroidCatalog(private val context: Context) {
         }
     }
 
-    fun inputNames(): Map<String, String> =
+    /** User-chosen names by app or input id (input ids start with "input.", so they never clash with packages). */
+    fun names(): Map<String, String> =
         prefs.all.filterKeys { it.startsWith(NAME_PREFIX) }.mapKeys { it.key.removePrefix(NAME_PREFIX) }.mapValues { it.value.toString() }
 
-    fun saveInputNames(names: Map<String, String>) {
+    fun saveNames(names: Map<String, String>) {
         val editor = prefs.edit()
         names.forEach { (id, name) -> if (name.isBlank()) editor.remove(NAME_PREFIX + id) else editor.putString(NAME_PREFIX + id, name.trim()) }
         editor.apply()
@@ -69,15 +71,54 @@ class AndroidCatalog(private val context: Context) {
     fun saveButtons(buttons: Map<Int, String>) = prefs.edit().putString(BUTTONS, Catalog.buttonsJson(buttons)).apply()
 
     /** Returns "" on success or a short message for the interface. */
+    fun shortcut(key: String, id: String): String {
+        val intent = when (key) {
+            "wifi" -> Intent(Settings.ACTION_WIFI_SETTINGS)
+            "bluetooth" -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+            "audio" -> Intent(Settings.ACTION_SOUND_SETTINGS)
+            "picture" -> Intent(Settings.ACTION_DISPLAY_SETTINGS)
+            "apps" -> Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)
+            "info" -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", id, null))
+            else -> return openSettings()
+        }
+        if (intent.resolveActivity(pm) == null) {
+            val vendor = when (key) {
+                "picture" -> "com.mitv.settings.PICTURE_SETTINGS"
+                "bluetooth" -> "com.google.android.intent.action.CONNECT_INPUT"
+                else -> null
+            }
+            if (vendor != null) return start(Intent(vendor).setPackage("com.android.tv.settings"))
+        }
+        return start(intent)
+    }
+
+    fun gestures(kind: String) = Catalog.parseButtons(prefs.getString(kind, "").orEmpty())
+    fun gesture(code: Int, kind: String, target: String) {
+        require(kind == "twice" || kind == "hold")
+        prefs.edit().putString(kind, Catalog.buttonsJson(Buttons.withButton(gestures(kind), code, target))).apply()
+    }
+
     fun launch(appId: String): String {
+        if (appId == "@last") {
+            val last = prefs.getString("last", null) ?: return "No recent app"
+            return launch(if (last == currentLaunch) prefs.getString("previous", null) ?: last else last)
+        }
+        if (appId == "@quick" || appId == "@photo") {
+            val open = Intent(context, HomeActivity::class.java).setAction(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_HOME).putExtra("shortcut", appId)
+            return start(open)
+        }
         return try {
             val intent = if (appId.startsWith("input.")) {
-                val inputId = inputIds[appId] ?: run { entries(); inputIds[appId] } ?: return "This input is not available."
+                val inputId = inputIds[appId] ?: Catalog.inputs(inputCandidates(), names()).find { it.entry.appId == appId }?.inputId ?: return "This input is not available."
                 Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(inputId))
             } else {
                 pm.getLeanbackLaunchIntentForPackage(appId) ?: pm.getLaunchIntentForPackage(appId) ?: return "This app is not installed."
             }
             context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val last = prefs.getString("last", null)
+            if (last != appId) prefs.edit().putString("previous", last).putString("last", appId).apply()
+            currentLaunch = appId
             ""
         } catch (e: Exception) {
             Log.w(TAG, "Launch failed: $appId", e); "The TV could not open this app."
@@ -144,6 +185,7 @@ class AndroidCatalog(private val context: Context) {
     }
 
     companion object {
+        @Volatile var currentLaunch: String? = null
         const val TAG = "CleanFrameTV"
         private const val NAME_PREFIX = "inputName."
         const val BUTTONS = "buttons"

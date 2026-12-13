@@ -44,17 +44,29 @@
     return Array.isArray(list) ? list.filter(function (a) { return a && typeof a.appId === 'string' && typeof a.name === 'string'; }) : null;
   }
   /* The installed apps and inputs. Throws when the bridge fails; a good answer is kept for cachedInstalled(). */
+  var startup, preferred = {}, known = [];
   function installed() {
     var b = bridge(), list;
     if (!b) return valid(MOCK_APPS);
     list = valid(parse(b.appsJson(), null));
+    known = list || [];
     if (!list) throw new Error('Unreadable app catalogue');
     try { window.localStorage.setItem(CATALOG_CACHE, JSON.stringify(list)); } catch (e) {}
     return list;
   }
   /* Startup must not fail: fall back to the last catalogue that loaded, so Home keeps its apps. */
   function cachedInstalled() {
-    try { return installed(); } catch (e) {
+    try {
+      if (bridge() && bridge().warmCatalog) {
+        var cached = valid(parse(window.localStorage.getItem(CATALOG_CACHE), null));
+        if (cached && cached.length) {
+          bridge().warmCatalog();
+          known = cached;
+          return (startup = cached);
+        }
+      }
+      return (startup = installed());
+    } catch (e) {
       try { return valid(parse(window.localStorage.getItem(CATALOG_CACHE), null)) || []; } catch (e2) { return []; }
     }
   }
@@ -67,6 +79,9 @@
       if (brand.input) {
         for (i = 0; i < list.length; i++) if (list[i].kind === 'input' && brand.input.test(list[i].name)) { chosen[brand.id] = list[i].appId; return; }
         return;
+      }
+      if (byId[preferred[brand.id]] && brand.packages.indexOf(preferred[brand.id]) >= 0) {
+        chosen[brand.id] = preferred[brand.id]; return;
       }
       for (i = 0; i < brand.packages.length; i++) if (byId[brand.packages[i]]) { chosen[brand.id] = brand.packages[i]; return; }
     });
@@ -94,11 +109,11 @@
   function apps(done) {
     var list, chosen, brandOf = {};
     /* A Java exception in the bridge arrives as a thrown Error; report it so All apps offers a retry. */
-    try { list = installed(); } catch (e) { done({ message: 'Could not read installed apps.' }); return; }
+    try { list = startup || installed(); startup = null; known = list; } catch (e) { done({ message: 'Could not read installed apps.' }); return; }
     chosen = brandChoices(list);
     Object.keys(chosen).forEach(function (id) { brandOf[chosen[id]] = id; });
     done(null, list.map(function (a) {
-      return { appId: a.appId, name: a.name, brand: brandOf[a.appId] || '', icon: typeof a.icon === 'string' ? a.icon : '', kind: a.kind === 'input' ? 'input' : 'app' };
+      return { appId: a.appId, name: a.name, custom: !!a.custom, brand: brandOf[a.appId] || '', icon: typeof a.icon === 'string' ? a.icon : '', kind: a.kind === 'input' ? 'input' : 'app' };
     }));
   }
   function launchApp(id, done) {
@@ -162,6 +177,17 @@
   }
 
   window.FrameDevice = {
+    prefer: function (map) { preferred = map; },
+    clients: function () {
+      return BRANDS.filter(function (b) { return b.packages; }).map(function (b) {
+        return { id: b.id, name: b.name, apps: known.filter(function (a) { return b.packages.indexOf(a.appId) >= 0; }) };
+      }).filter(function (b) { return b.apps.length > 1; });
+    },
+    extra: function (method, args, fallback) {
+      var b = bridge();
+      try { if (b && b[method]) return b[method].apply(b, args || []); } catch (e) {}
+      return fallback;
+    },
     primaryApps: primaryApps, brandIds: brandIds, apps: apps, launch: launch, launchApp: launchApp, closeApp: closeApp, settings: settings,
     buttons: buttons, learnButton: learnButton, cancelLearnButton: cancelLearnButton, setButton: setButton, accessibilitySettings: accessibilitySettings,
     previousLauncher: previousLauncher, is24Hour: is24Hour, photos: photos, refreshPhotos: refreshPhotos, photoSource: photoSource,

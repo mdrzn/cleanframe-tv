@@ -36,8 +36,19 @@ class HomeActivity : Activity() {
     private var pageReady = false
     private var forwarded = false
 
+    private var shortcut: String? = null
+    private fun dispatchShortcut() {
+        val action = shortcut ?: return
+        if (!pageReady) return
+        shortcut = null
+        js("window.CleanFrameShortcut && window.CleanFrameShortcut(${Catalog.quote(action)})")
+    }
+    private val changed = Runnable { bridge.invalidate(); bridge.warmCatalog() }
     private val packages = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = event("cleanframe:apps-changed")
+        override fun onReceive(context: Context, intent: Intent) {
+            web?.removeCallbacks(changed)
+            web?.postDelayed(changed, 350)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,6 +66,7 @@ class HomeActivity : Activity() {
         photos = Photos(this)
         feed = BingFeed(this, photos) { event("cleanframe:photos-updated") }
         bridge = Bridge(this, catalog, photos, feed)
+        shortcut = intent.getStringExtra("shortcut")
         takeDebug(intent)
         takeConfig(intent)
         createWebView()
@@ -100,6 +112,8 @@ class HomeActivity : Activity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 pageReady = true
+                if (readyCatalog) { readyCatalog = false; catalogReady() }
+                dispatchShortcut()
                 view.evaluateJavascript("innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio") {
                     Log.i(AndroidCatalog.TAG, "Viewport $it")
                 }
@@ -128,15 +142,18 @@ class HomeActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        shortcut = intent.getStringExtra("shortcut")
         takeDebug(intent)
         takeConfig(intent)
         // Home pressed while already home: close panels and Photo mode.
         if (intent.hasCategory(Intent.CATEGORY_HOME)) js("window.CleanFrameHome && window.CleanFrameHome()")
+        dispatchShortcut()
     }
 
     override fun onResume() {
         super.onResume()
         if (forwarded) return
+        AndroidCatalog.currentLaunch = null
         web?.onResume()
         web?.requestFocus()
         feed.refresh(force = false)
@@ -166,7 +183,9 @@ class HomeActivity : Activity() {
 
     override fun onDestroy() {
         if (forwarded) { super.onDestroy(); return }
+        web?.removeCallbacks(changed)
         unregisterReceiver(packages)
+        bridge.close()
         feed.close()
         web?.destroy()
         super.onDestroy()
@@ -193,11 +212,11 @@ class HomeActivity : Activity() {
         val json = intent?.getStringExtra("config") ?: return
         try {
             val config = Catalog.splitConfig(json)
-            if (config.inputNames.isNotEmpty()) catalog.saveInputNames(config.inputNames)
+            if (config.names.isNotEmpty()) { catalog.saveNames(config.names); bridge.invalidate() }
             config.buttons?.let { catalog.saveButtons(it) }
-            Log.i(AndroidCatalog.TAG, "Configuration received (${config.inputNames.size} input names, ${config.buttons?.size ?: "unchanged"} buttons)")
-            // Input names show up on the next catalogue refresh; interface settings need a reload.
-            if (config.web == "{}" && config.inputNames.isEmpty()) return
+            Log.i(AndroidCatalog.TAG, "Configuration received (${config.names.size} names, ${config.buttons?.size ?: "unchanged"} buttons)")
+            // Names show up on the next catalogue refresh; interface settings need a reload.
+            if (config.web == "{}" && config.names.isEmpty()) return
             bridge.pendingConfig = config.web
             if (pageReady) web?.reload()
         } catch (e: Exception) {
@@ -205,6 +224,12 @@ class HomeActivity : Activity() {
         }
     }
 
+    private var readyCatalog = false
+    fun catalogReady() {
+        runOnUiThread {
+            if (pageReady) event("cleanframe:apps-changed") else readyCatalog = true
+        }
+    }
     private fun event(name: String) = js("window.dispatchEvent(new Event('$name'))")
 
     /** Called from [KeyRemapService] (main thread) when Settings is assigning a remote button. */

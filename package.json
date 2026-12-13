@@ -1,13 +1,13 @@
 {
   "name": "cleanframe-tv",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "private": true,
   "description": "A quiet home screen (launcher) for Android TV, ported from CleanFrame.",
   "scripts": {
     "dev": "python3 scripts/preview.py",
     "dev:public": "python3 scripts/preview.py --public-fonts",
     "check": "node --check app/main.js && node --check app/device.js && node scripts/test-device.mjs && python3 scripts/check.py",
-    "check:browser": "node scripts/check-browser.mjs",
+    "check:browser": "node scripts/check-browser.mjs && node scripts/check-tools.mjs",
     "android:build": "cd android && ./gradlew assembleRelease"
   },
   "devDependencies": {

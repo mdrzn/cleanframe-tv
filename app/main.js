@@ -11,7 +11,18 @@
   var PH_TOP = 220, PH_PITCH = 128, PH_FULL = 5, PH_HEIGHT = 944, PH_COMPACT_TOP = 144, PH_COMPACT_PITCH = 88, PH_COMPACT_VISIBLE = 9;
   var WALL_VISIBLE = 6, WALL_ROW = 92, WALL_DELAY = 200;
   var KEYS = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 13: 'ok', 27: 'back', 8: 'back', 10009: 'back', 461: 'back' };
-  var FULL = 'Home holds nine apps. Remove one first.', LAST = 'Home needs one app';
+
+
+  var OPTIONS = 'cleanframe.options.v1', prefs = {}, panel = null;
+  try { prefs = JSON.parse(localStorage.getItem(OPTIONS)) || {}; } catch (e) {}
+  prefs.hidden = prefs.hidden || [];
+  prefs.favourites = prefs.favourites || [];
+  prefs.skipped = prefs.skipped || [];
+  prefs.icons = prefs.icons || {};
+  prefs.clients = prefs.clients || {};
+  FrameDevice.prefer(prefs.clients);
+  document.documentElement.lang = prefs.it ? "it" : "en";
+  var FULL = tr('Home holds nine apps. Remove one first.', 'La Home contiene nove app. Rimuovine una.'), LAST = tr('Home needs one app', 'Mantieni almeno una app');
 
   /* Brands installed on this TV, in default Home order (see device.js). */
   var PRIMARY_APPS = window.FrameDevice && FrameDevice.primaryApps ? FrameDevice.primaryApps() : [];
@@ -31,10 +42,10 @@
     ALL_WALLS = BUILTIN_WALLS.map(function (w) { return normWall(w, 'builtin'); }).concat(bing.map(function (p) { return normWall(p, 'bing'); }));
     WALLS_SOURCE = null; useSource(WALLS.length ? WALLS[0].source : 'builtin');
   }
-  function sourceWalls(source) { return ALL_WALLS.filter(function (w) { return w.source === source; }); }
+  function sourceWalls(source) { return ALL_WALLS.filter(function (w) { return w.source === source && prefs.skipped.indexOf(w.id) < 0; }); }
   function useSource(source) {
-    var list = sourceWalls(source);
     if (WALLS_SOURCE === source && WALLS.length) return;
+    var list = sourceWalls(source);
     WALLS = list.length ? list : sourceWalls('builtin'); WALLS_SOURCE = source;
   }
   /* The wall to show when switching source: keep the current one if it belongs, else the newest of that source. */
@@ -43,9 +54,9 @@
   function matPath(id, suffix) { var w = wall(id) || WALLS[0]; return w.base + 'materials/' + w.file + suffix; }
   setPhotos(window.FrameDevice && FrameDevice.photos ? FrameDevice.photos() : []);
   var MODES = [
-    { id: 'fixed', name: 'Fixed', min: 0 }, { id: 'open', name: 'Each time Home opens', min: 0 },
-    { id: '5', name: 'Every 5 minutes', min: 5 }, { id: '15', name: 'Every 15 minutes', min: 15 },
-    { id: '60', name: 'Every hour', min: 60 }
+    { id: 'fixed', name: tr('Fixed', 'Fissa'), min: 0 }, { id: 'open', name: tr('Each time Home opens', 'A ogni avvio della Home'), min: 0 },
+    { id: '5', name: tr('Every 5 minutes', 'Ogni 5 minuti'), min: 5 }, { id: '15', name: tr('Every 15 minutes', 'Ogni 15 minuti'), min: 15 },
+    { id: '60', name: tr('Every hour', 'Ogni ora'), min: 60 }
   ];
   var KEY = 'cleanframe.home.v1', storageOk = true, catalog = { loading: false, loaded: false, error: null, request: 0, revision: 0 };
   var QA = window.ShoreQA = { minuteMs: window.ShoreQA && window.ShoreQA.minuteMs || 60000 };
@@ -60,9 +71,9 @@
   var PRIVATE_FONTS = window.CleanFramePrivateFontIDs || [], fontMetrics = {}, unavailableFonts = {}, widthCache = {}, fontsReady = false;
   var LOOK_KEYS = ['bg', 'layout', 'apps', 'font', 'controls', 'focus', 'material', 'clock', 'source'];
   var LOOK_VALUES = { clock: ['24', '12'], source: ['builtin', 'bing'], bg: ['dark', 'light', 'photo'], layout: ['list', 'dock'], apps: ['icons', 'both', 'text'], font: Object.keys(FONTS).filter(function (id) { return id === 'manrope' || PRIVATE_FONTS.indexOf(id) >= 0; }), controls: ['icons', 'both', 'text'], focus: ['type', 'glass'], material: ['soft', 'frost', 'tint'] };
-  var LOOK_NAMES = { bg: 'Background', layout: 'Layout', apps: 'Apps', font: 'Font', controls: 'Home controls', focus: 'Focus', material: 'Material' };
-  var VALUE_NAMES = { '24': '24-hour', '12': '12-hour', builtin: 'Built-in', bing: 'Bing', dark: 'Dark', light: 'Light', photo: 'Photo', list: 'List', dock: 'Dock', type: 'Type', glass: 'Glass', soft: 'Soft', frost: 'Frost', tint: 'Clear tint', icons: 'Icons', both: 'Icons and text', text: 'Text' };
-  var UTIL = { photo: ['Photo mode', 'photo'], apps: ['All apps', 'apps'], arrange: ['Arrange', 'arrange'], settings: ['Settings', 'settings'] };
+  var LOOK_NAMES = { bg: tr('Background', 'Sfondo'), layout: tr('Layout', 'Disposizione'), apps: tr('Apps', 'App'), font: 'Font', controls: tr('Home controls', 'Comandi Home'), focus: tr('Focus', 'Selezione'), material: tr('Material', 'Materiale') };
+  var VALUE_NAMES = { '24': tr('24-hour', '24 ore'), '12': tr('12-hour', '12 ore'), builtin: tr('Built-in', 'Integrate'), bing: 'Bing', dark: tr('Dark', 'Scuro'), light: tr('Light', 'Chiaro'), photo: tr('Photo', 'Foto'), list: tr('List', 'Elenco'), dock: 'Dock', type: tr('Type', 'Testo'), glass: tr('Glass', 'Vetro'), soft: tr('Soft', 'Morbido'), frost: tr('Frost', 'Satinato'), tint: tr('Clear tint', 'Trasparente'), icons: tr('Icons', 'Icone'), both: tr('Icons and text', 'Icone e testo'), text: tr('Text', 'Testo') };
+  var UTIL = { photo: [tr('Photo mode', 'Modalità foto'), 'photo'], apps: [tr('All apps', 'Tutte le app'), 'apps'], arrange: [tr('Arrange', 'Ordina'), 'arrange'], settings: [tr('Settings', 'Impostazioni'), 'settings'] };
   var MSG = {};
   var SVG = {
     photo: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="9.8" r="1.5"/><path d="m4.5 17.5 4.5-4.5 3 3 2.5-2.5 5 5"/>',
@@ -389,7 +400,7 @@
     useSource(S.c.source); S.c.wall = wallFor(S.c.source, S.c.wall); initial = next(S.c.home.slice(), S.c.recent.slice());
     S.stack = [{ id: 'home', f: { zone: 'apps', u: 0 } }];
     S.sel = S.c.lastApp; S.selIdx = S.c.home.indexOf(S.sel);
-    if (saved && initial.mode === 'open') initial.wall = WALLS[(wallIndex(initial.wall) + 1) % WALLS.length].id;
+    if (saved && initial.mode === 'open') initial.wall = nextPhoto(initial.wall);
     // Keep the old schema keys alongside the builder values for in-place updates.
     try { localStorage.setItem(KEY, JSON.stringify(serialise(initial))); S.c = initial; storageOk = true; } catch (e) { storageOk = false; }
   }
@@ -406,7 +417,7 @@
     return true;
   }
   function errText(lifted) {
-    return 'Couldn’t save. Nothing changed.';
+    return tr('Couldn’t save. Nothing changed.', 'Salvataggio non riuscito.');
   }
   function statusHtml(def, lifted) {
     if (S.err) return '<span class="warn error-chip">' + esc(errText(lifted)) + '</span>';
@@ -429,9 +440,9 @@
     if (i < 0) return false;
     if (S.c.home.length <= 1) { S.note = LAST; return false; }
     h = S.c.home.slice(); h.splice(i, 1);
-    if (!write(next(h, pushRecent(S.c.recent, id)), 'Remove ' + a.name + ' from Home')) return false;
+    if (!write(next(h, pushRecent(S.c.recent, id)), tr('Remove ', 'Rimuovi ') + a.name + ' from Home')) return false;
     S.removedAt[id] = i;
-    S.undo.push({ label: 'Remove ' + a.name, snap: before });
+    S.undo.push({ label: tr('Remove ', 'Rimuovi ') + a.name, snap: before });
     return true;
   }
   function homeAdd(id) {
@@ -451,14 +462,14 @@
   }
   function undoLast(arr) {
     var u = S.undo[S.undo.length - 1];
-    if (!u) { S.note = 'Nothing to undo'; return false; }
+    if (!u) { S.note = tr('Nothing to undo', 'Niente da annullare'); return false; }
     if (!write(next(u.snap.home.slice(), u.snap.recent.slice()), 'Undo ' + u.label)) return false;
     S.undo.pop();
     S.note = 'Undone: ' + u.label + '.';
     return true;
   }
   function undoLabel() { var u = S.undo[S.undo.length - 1]; return u ? u.label : ''; }
-  function undoCaption() { var label = undoLabel(); return label ? 'Undo ' + label.charAt(0).toLowerCase() + label.slice(1) : 'Nothing to undo'; }
+  function undoCaption() { var label = undoLabel(); return label ? 'Undo ' + label.charAt(0).toLowerCase() + label.slice(1) : tr('Nothing to undo', 'Niente da annullare'); }
   function editStatus(hint, move) {
     if (S.err) return statusHtml('', !!move);
     if (S.note === FULL || S.note === LAST) return '<span class="warn">' + esc(S.note) + '</span>';
@@ -472,14 +483,14 @@
   var HOLD_MS = 650, hold = null, flashTimer = 0;
   function holdable(action) { return !!action && !!FrameDevice.closeApp && (action.indexOf('home.app.') === 0 || action.indexOf('apps.open.') === 0); }
   function startHold(code, action) {
-    hold = { code: code, timer: setTimeout(function () { hold = null; closeApp(action); }, HOLD_MS) };
+    hold = { code: code, timer: setTimeout(function () { hold = null; if (prefs.menu) contextMenu(action); else closeApp(action); }, HOLD_MS) };
   }
   function cancelHold() { if (hold) { clearTimeout(hold.timer); hold = null; } }
   function endHold(code) { if (!hold || hold.code !== code) return; cancelHold(); press('ok'); }
   function closeApp(action) {
     var a = app(action.replace(/^(home\.app\.|apps\.open\.)/, ''));
     if (!a || !a.appId) return;
-    FrameDevice.closeApp(a.appId, function (err) { flash(action, err ? err.message : 'Closed ' + a.name + '.'); });
+    FrameDevice.closeApp(a.appId, function (err) { flash(action, err ? err.message : tr('Closed ', 'Chiusa ') + a.name + '.'); });
   }
   /* A short note under the focused control, gone after a moment or when focus moves. */
   function flash(action, text) {
@@ -489,7 +500,7 @@
     render();
   }
   function message(title, line, note) {
-    push({ id: 'message', msg: 'error', content: { title: title, line: line, note: note || '', actions: [['back', 'Back']] }, f: { b: 0 } });
+    push({ id: 'message', msg: 'error', content: { title: title, line: line, note: note || '', actions: [['back', tr('Back', 'Indietro')]] }, f: { b: 0 } });
   }
   function perform(title, run) {
     if (busy) return;
@@ -525,7 +536,11 @@
         a.appId = entry.appId; a.brand = entry.brand || ''; a.mark = !!entry.brand;
         a.icon = safeIcon(entry.icon);
         a.name = PRIMARY.indexOf(id) >= 0 ? PRIMARY_APPS[PRIMARY.indexOf(id)].name : String(entry.name).slice(0, 160);
-        ALPHA.push(id);
+        if (entry.custom) a.name = entry.name.slice(0, 60);
+        var icon = prefs.icons[a.appId];
+        if (icon === 'native' || icon === 'letters') a.mark = false;
+        if (icon === 'letters') a.icon = '';
+        if (prefs.hidden.indexOf(a.appId) < 0 || onHome(id)) ALPHA.push(id);
       });
       ALPHA.sort(function (a, b) { return app(a).name.toLowerCase().localeCompare(app(b).name.toLowerCase()); });
       catalog.loaded = true; catalog.error = null; catalog.revision++;
@@ -686,6 +701,7 @@
   }
   function closeWallpaper(t) {
     cancelWallpaperTimer(t); t.applyPending = null; S.err = null; pop(); restoreLook();
+    if (t.deferFeed) window.dispatchEvent(new Event('cleanframe:photos-updated'));
     if (top().id === 'appearance' && top().group === 'background') detailFocus(top(), { action: 'background.wallpaper' }, 0);
   }
   V.wallpaper = {
@@ -727,9 +743,9 @@
   /* ---------- Installed apps ---------- */
   function appsItems() { return catalog.error ? [] : ALPHA; }
   function appsHead(t) {
-    if (catalog.error) return [['retry', 'Try again', '', '']];
-    if (t.mode === 'pick') return t.button.target ? [['remove', 'Remove ' + t.button.name, '', '']] : [];
-    return [['editor', 'Apps on Home', '', 'home']];
+    if (catalog.error) return [['retry', tr('Try again', 'Riprova'), '', '']];
+    if (t.mode === 'pick') return t.button.target ? [['remove', tr('Remove ', 'Rimuovi ') + t.button.name, '', '']] : [];
+    return [['editor', tr('Apps on Home', 'App sulla Home'), '', 'home']];
   }
   V.apps = {
     sheet: true,
@@ -758,7 +774,7 @@
 
   /* ---------- B: two-zone Home editor ---------- */
   function otherGroups() {
-    var rec = S.c.recent.filter(function (id) { return !onHome(id) && app(id); });
+    var rec = S.c.recent.filter(function (id) { return !onHome(id) && app(id) && prefs.hidden.indexOf(app(id).appId) < 0; });
     return { recent: rec, rest: ALPHA.filter(function (id) { return !onHome(id) && rec.indexOf(id) < 0; }) };
   }
   function otherList() { var o = otherGroups(); return o.recent.concat(o.rest); }
@@ -864,12 +880,12 @@
   function mode() { for (var i = 0; i < MODES.length; i++) if (MODES[i].id === S.c.mode) return MODES[i]; return MODES[0]; }
   function settingsRows() {
     var n = S.c.home.length;
-    return [{ id: 'background', label: 'Background', value: S.c.bg === 'photo' ? wall(S.c.wall).name : VALUE_NAMES[S.c.bg] },
-      { id: 'layout', label: 'Layout', value: VALUE_NAMES[S.c.layout] },
-      { id: 'typography', label: 'Typography', value: FONTS[S.c.font].name },
-      { id: 'focus', label: 'Focus', value: VALUE_NAMES[S.c.focus] + (materialApplies() ? ', ' + VALUE_NAMES[S.c.material] : '') },
-      { id: 'editor', label: 'Apps on Home', value: n + (n === 1 ? ' app' : ' apps') },
-      { id: 'android', label: 'Android TV', value: 'TV settings' }];
+    return [{ id: 'background', label: tr('Background', 'Sfondo'), value: S.c.bg === 'photo' ? wall(S.c.wall).name : VALUE_NAMES[S.c.bg] },
+      { id: 'layout', label: tr('Layout', 'Disposizione'), value: VALUE_NAMES[S.c.layout] },
+      { id: 'typography', label: tr('Typography', 'Tipografia'), value: FONTS[S.c.font].name },
+      { id: 'focus', label: tr('Focus', 'Selezione'), value: VALUE_NAMES[S.c.focus] + (materialApplies() ? ', ' + VALUE_NAMES[S.c.material] : '') },
+      { id: 'editor', label: tr('Apps on Home', 'App sulla Home'), value: n + (n === 1 ? ' app' : ' apps') },
+      { id: 'android', label: 'Android TV', value: tr('TV settings', 'Impostazioni TV') }];
   }
   function settingsIds() { return settingsRows().map(function (r) { return r.id; }); }
   V.settings = {
@@ -889,62 +905,66 @@
     if (id === 'editor') openEditor('settings');
     else openAppearance(id);
   }
-  var DETAIL_NAMES = { background: 'Background', layout: 'Layout', typography: 'Typography', focus: 'Focus', rotation: 'Rotation', android: 'Android TV', buttons: 'Remote buttons' };
+  var DETAIL_NAMES = { background: tr('Background', 'Sfondo'), layout: tr('Layout', 'Disposizione'), typography: tr('Typography', 'Tipografia'), focus: tr('Focus', 'Selezione'), rotation: tr('Rotation', 'Rotazione'), android: 'Android TV', buttons: tr('Remote buttons', 'Tasti telecomando') };
   function choice(axis, value, disabled) {
     return { action: axis === 'mode' ? 'rotation.' + value : 'choice.' + axis + '.' + value, axis: axis, value: value, disabled: !!disabled,
-      label: axis === 'font' ? FONTS[value].name : axis === 'mode' ? MODES.filter(function (m) { return m.id === value; })[0].name : value === 'both' ? 'Both' : VALUE_NAMES[value] };
+      label: axis === 'font' ? FONTS[value].name : axis === 'mode' ? MODES.filter(function (m) { return m.id === value; })[0].name : value === 'both' ? tr('Both', 'Entrambi') : VALUE_NAMES[value] };
   }
   function detailSections(t) {
     var flat = S.c.bg !== 'photo', inactive = !materialApplies();
     function options(axis, values, disabled) { return values.map(function (value) { return choice(axis, value, disabled); }); }
     if (t.group === 'background') return [
-      { id: 'bg', title: 'Background type', items: options('bg', ['photo', 'light', 'dark']) },
-      { id: 'source', title: 'Photo source', horizontal: true, items: options('source', ['builtin', 'bing'], flat),
-        reason: !flat && S.c.source === 'bing' && !sourceWalls('bing').length ? 'Bing photos appear after the first download.' : '' },
-      { id: 'wall', title: 'Wallpaper', items: [{ action: 'background.wallpaper', label: wall(S.c.wall).name, thumbnail: true, disabled: flat }] },
-      { id: 'rotation', title: 'Rotation', items: [{ action: 'background.rotation', label: mode().name, disabled: flat }], reason: flat ? 'Choose Photo to use wallpaper and rotation.' : '' }
+      { id: 'bg', title: tr('Background type', 'Tipo di sfondo'), items: options('bg', ['photo', 'light', 'dark']) },
+      { id: 'source', title: tr('Photo source', 'Origine foto'), horizontal: true, items: options('source', ['builtin', 'bing'], flat),
+        reason: !flat && S.c.source === 'bing' && !sourceWalls('bing').length ? tr('Bing photos appear after the first download.', 'Le foto Bing appariranno dopo il download.') : '' },
+      { id: 'wall', title: tr('Wallpaper', 'Fotografia'), items: [{ action: 'background.wallpaper', label: wall(S.c.wall).name, thumbnail: true, disabled: flat }] },
+      { id: 'rotation', title: tr('Rotation', 'Rotazione'), items: [{ action: 'background.rotation', label: mode().name, disabled: flat }], reason: flat ? tr('Choose Photo to use wallpaper and rotation.', 'Scegli Foto per usare la rotazione.') : '' }
     ];
     if (t.group === 'layout') return [
-      { id: 'layout', title: 'Layout', horizontal: true, items: options('layout', ['list', 'dock']) },
-      { id: 'apps', title: 'App display', horizontal: true, items: options('apps', ['text', 'icons', 'both']) },
-      { id: 'controls', title: 'Home controls', horizontal: true, items: options('controls', ['text', 'icons', 'both']) },
-      { id: 'clock', title: 'Clock', horizontal: true, items: options('clock', ['24', '12']) }
+      { id: 'layout', title: tr('Layout', 'Disposizione'), horizontal: true, items: options('layout', ['list', 'dock']) },
+      { id: 'apps', title: tr('App display', 'Aspetto app'), horizontal: true, items: options('apps', ['text', 'icons', 'both']) },
+      { id: 'controls', title: tr('Home controls', 'Comandi Home'), horizontal: true, items: options('controls', ['text', 'icons', 'both']) },
+      { id: 'clock', title: tr('Clock', 'Orologio'), horizontal: true, items: options('clock', ['24', '12']) }
     ];
     if (t.group === 'typography') return [{ id: 'font', title: '', items: options('font', LOOK_VALUES.font) }];
     if (t.group === 'focus') return [
-      { id: 'focus', title: 'Focus style', horizontal: true, items: options('focus', ['type', 'glass']) },
-      { id: 'material', title: 'Material', horizontal: true, items: options('material', ['soft', 'frost', 'tint'], inactive),
-        reason: inactive ? flat ? 'Materials are available with a Photo background.' : 'Choose Glass focus or the Dock layout to use materials.' : '' }
+      { id: 'focus', title: tr('Focus style', 'Stile selezione'), horizontal: true, items: options('focus', ['type', 'glass']) },
+      { id: 'material', title: tr('Material', 'Materiale'), horizontal: true, items: options('material', ['soft', 'frost', 'tint'], inactive),
+        reason: inactive ? flat ? tr('Materials are available with a Photo background.', 'I materiali richiedono uno sfondo fotografico.') : tr('Choose Glass focus or the Dock layout to use materials.', 'Per i materiali scegli Vetro o Dock.') : '' }
     ];
     if (t.group === 'rotation') return [{ id: 'mode', title: '', items: options('mode', MODES.map(function (m) { return m.id; }), flat),
-      reason: flat ? 'Choose Photo in Background to use rotation.' : 'Timed changes pause while Settings or another panel is open.' }];
+      reason: flat ? tr('Choose Photo in Background to use rotation.', 'Per la rotazione scegli Foto in Sfondo.') : tr('Timed changes pause while Settings or another panel is open.', 'La rotazione si ferma quando apri un menu.') }];
     if (t.group === 'buttons') return buttonSections();
     return [{ id: 'android', title: '', items: [
-      { action: 'android.settings', label: 'TV settings', description: 'Picture, sound, network and inputs' },
-      { action: 'android.buttons', label: 'Remote buttons', description: buttonsSummary() },
-      { action: 'android.previous', label: 'Previous launcher', description: 'Open the home screen you used before CleanFrame TV' }
+      { action: 'android.settings', label: tr('TV settings', 'Impostazioni TV'), description: tr('Picture, sound, network and inputs', 'Immagine, audio, rete e ingressi') },
+      { action: 'android.buttons', label: tr('Remote buttons', 'Tasti telecomando'), description: buttonsSummary() },
+      { action: 'android.tools', label: tr('Personalisation', 'Personalizzazione'), description: tr('Apps, shortcuts, photos and backup', 'App, scorciatoie, foto e backup') },
+      { action: 'android.previous', label: tr('Previous launcher', 'Home precedente'), description: tr('Open the home screen you used before CleanFrame TV', 'Apri la Home che usavi prima di CleanFrame TV') }
     ] }];
   }
   /* Remote buttons: Android's accessibility service catches assigned keys (such as Mi or Netflix) and opens the app. */
   function remoteButtons() { return FrameDevice.buttons ? FrameDevice.buttons() : { enabled: false, buttons: [] }; }
   function buttonsSummary() {
     var n = remoteButtons().buttons.length;
-    return n ? n + (n === 1 ? ' button opens an app' : ' buttons open apps') : 'Open apps with buttons like Mi or Netflix';
+    return n ? n + (n === 1 ? tr(' button opens an app', ' tasto assegnato') : tr(' buttons open apps', ' tasti assegnati')) : tr('Open apps with buttons like Mi or Netflix', 'Apri le app con i tasti Mi o Netflix');
   }
   function targetName(appId) {
+    if (appId === '@quick') return tr('Quick settings', 'Impostazioni rapide');
+    if (appId === '@last') return tr('Last app', 'Ultima app');
+    if (appId === '@photo') return tr('Photo mode', 'Modalità foto');
     for (var i = 0; i < APPS.length; i++) if (APPS[i].appId === appId) return APPS[i].name;
     return appId;
   }
   function buttonSections() {
     var rb = remoteButtons(), out = [];
-    if (!rb.enabled) out.push({ id: 'service', title: '', items: [{ action: 'buttons.service', label: 'Turn on remote buttons', description: 'In Accessibility, turn on CleanFrame TV remote buttons' }] });
-    if (rb.buttons.length) out.push({ id: 'assigned', title: 'Assigned', items: rb.buttons.map(function (b) {
-      return { action: 'buttons.edit.' + b.code, label: b.name, description: 'Opens ' + targetName(b.target) };
+    if (!rb.enabled) out.push({ id: 'service', title: '', items: [{ action: 'buttons.service', label: tr('Turn on remote buttons', 'Attiva i tasti'), description: tr('In Accessibility, turn on CleanFrame TV remote buttons', 'Attiva i tasti di CleanFrame TV in Accessibilità') }] });
+    if (rb.buttons.length) out.push({ id: 'assigned', title: tr('Assigned', 'Assegnato'), items: rb.buttons.map(function (b) {
+      return { action: 'buttons.edit.' + b.code, label: b.name, description: tr('Opens ', 'Apre ') + targetName(b.target) };
     }) });
-    out.push({ id: 'add', title: rb.buttons.length ? 'More' : '', items: [{ action: 'buttons.add', label: 'Add a button', description: 'Press a button, then pick what it opens', disabled: !rb.enabled }] });
+    out.push({ id: 'add', title: rb.buttons.length ? tr('More', 'Altro') : '', items: [{ action: 'buttons.add', label: tr('Add a button', 'Aggiungi tasto'), description: tr('Press a button, then pick what it opens', 'Premi un tasto e scegli cosa aprire'), disabled: !rb.enabled }] });
     return out;
   }
-  function detailParent(t) { return t.group === 'rotation' ? 'Background' : t.group === 'buttons' ? 'Android TV' : 'Settings'; }
+  function detailParent(t) { return t.group === 'rotation' ? tr('Background', 'Sfondo') : t.group === 'buttons' ? 'Android TV' : tr('Settings', 'Impostazioni'); }
   function detailRows(t) {
     var rows = [[{ action: 'settings.back', label: detailParent(t) }]];
     detailSections(t).forEach(function (section) {
@@ -952,7 +972,7 @@
       if (section.horizontal && enabled.length) rows.push(enabled);
       else enabled.forEach(function (item) { rows.push([item]); });
     });
-    if (S.lookError) rows.push([{ action: 'settings.retry', label: 'Try again' }]);
+    if (S.lookError) rows.push([{ action: 'settings.retry', label: tr('Try again', 'Riprova') }]);
     return rows;
   }
   function detailLocation(t) {
@@ -988,8 +1008,9 @@
     else if (item.axis) { patch[item.axis] = item.value; setLook(patch, { row: item.axis }); }
     else if (item.action === 'background.wallpaper') openWallpaper();
     else if (item.action === 'background.rotation') openAppearance('rotation');
-    else if (item.action === 'android.settings') perform('TV settings', FrameDevice.settings);
-    else if (item.action === 'android.previous') perform('Previous launcher', FrameDevice.previousLauncher);
+    else if (item.action === 'android.settings') perform(tr('TV settings', 'Impostazioni TV'), FrameDevice.settings);
+    else if (item.action === 'android.tools') toolsMenu();
+    else if (item.action === 'android.previous') perform(tr('Previous launcher', 'Home precedente'), FrameDevice.previousLauncher);
     else if (item.action === 'android.buttons') openAppearance('buttons');
     else if (item.action === 'buttons.service') perform('Accessibility settings', FrameDevice.accessibilitySettings);
     else if (item.action === 'buttons.add') learnButton();
@@ -999,10 +1020,10 @@
   var learnTimer = 0;
   function learnButton() {
     FrameDevice.learnButton(function (err) {
-      if (err) { message('Remote buttons', err.message); return; }
-      push({ id: 'message', learning: true, f: { b: 0 }, content: { title: 'Press a remote button',
-        line: 'Press the button you want to use, such as Mi or Netflix.',
-        note: 'Arrows, OK, Back, Home, volume and power keep their jobs. Back cancels.', actions: [['back', 'Cancel']] } });
+      if (err) { message(tr('Remote buttons', 'Tasti telecomando'), err.message); return; }
+      push({ id: 'message', learning: true, f: { b: 0 }, content: { title: tr('Press a remote button', 'Premi un tasto'),
+        line: tr('Press the button you want to use, such as Mi or Netflix.', 'Premi il tasto da usare, ad esempio Mi o Netflix.'),
+        note: tr('Arrows, OK, Back, Home, volume and power keep their jobs. Back cancels.', 'Frecce, OK, Indietro, Home, volume e accensione restano invariati. Indietro annulla.'), actions: [['back', tr('Cancel', 'Annulla')]] } });
       clearTimeout(learnTimer);
       learnTimer = setTimeout(function () { if (top().learning) { closeMessage(top()); render(); } }, 30000);
     });
@@ -1022,7 +1043,7 @@
   function setButtonTarget(t, appId) {
     FrameDevice.setButton(t.button.code, appId, function (err) {
       var d;
-      if (err) { message('Remote buttons', err.message); return; }
+      if (err) { message(tr('Remote buttons', 'Tasti telecomando'), err.message); return; }
       pop(); d = top();
       if (d.id === 'appearance' && d.group === 'buttons') detailFocus(d, { action: appId ? 'buttons.edit.' + t.button.code : 'buttons.add' });
     });
@@ -1078,6 +1099,7 @@
   function enterPhotoMode() { S.photoMode = true; }
   function leavePhotoMode() { S.photoMode = false; }
   function press(k) {
+    if (panel) { panelKey(k); return; }
     if (S.photoMode) { leavePhotoMode(); render(); syncRotation(); return; }
     norm();
     var t = top();
@@ -1131,6 +1153,10 @@
   }
   function render() {
     useSource(S.c.source);
+    if (prefs.lock && pinnedWall !== S.c.wall) {
+      pinnedWall = S.c.wall;
+      FrameDevice.extra('keepPhotos', [JSON.stringify(prefs.favourites.concat(S.c.wall))]);
+    }
     if (FrameDevice.photoSource) FrameDevice.photoSource(S.c.source);
     var t = top(), sheet = !!V[t.id].sheet, shown = wall(S.shown ? S.shown.wall : S.c.wall), palette = ADAPTIVE_INK[shown.id];
     var adaptive = applyAdaptiveInk(palette), tr = adaptive && palette.tr ? palette.tr.pol : shown.ut.tr, br = adaptive && palette.br ? palette.br.pol : shown.ut.br;
@@ -1294,7 +1320,7 @@
   }
   function dockTileHtml(it, full) {
     var a, body;
-    if (it.kind === 'add') return '<span class="add">' + icon('plus') + '</span><span class="label">' + (full ? 'Home is full' : 'Add app') + '</span>';
+    if (it.kind === 'add') return '<span class="add">' + icon('plus') + '</span><span class="label">' + (full ? tr('Home is full', 'Home piena') : 'Add app') + '</span>';
     a = app(it.id);
     body = S.c.apps === 'text' ? '' : appMark(a, S.c.apps === 'icons' ? 136 : 120, S.c.apps === 'icons' ? 88 : 72, S.c.apps === 'icons' ? 72 : 58);
     return body + (S.c.apps === 'icons' ? '' : '<span class="label" style="font-size:' + dockLabelSize(a.id) + 'px;top:' + ((S.c.apps === 'text' ? 28 : 128) + fontShift('primary', dockLabelSize(a.id))) + 'px"><span class="label-ink">' + esc(a.name) + '</span></span>') + '<span class="nudge nudge-l">' + icon('left') + '</span><span class="nudge nudge-r">' + icon('right') + '</span>';
@@ -1367,7 +1393,7 @@
     ax = g.x + 16 + anchor * g.pitch - off;
     if (hs.mode === 'arrange' && !hs.lifted && (hs.zone === 'tiles' || hs.zone === 'act') && focusItem && focusItem.kind !== 'add') {
       s = hs.arr.slots[anchor];
-      label = (s.removed ? 'Restore ' : 'Remove ') + app(s.id).name; width = actionWidth(label);
+      label = (s.removed ? 'Restore ' : tr('Remove ', 'Rimuovi ')) + app(s.id).name; width = actionWidth(label);
       ax = clamp(ax + (g.tw - width) / 2, 112, 1808 - width);
       setHTML(dockAction, '<span>' + esc(label) + '</span>');
       dockAction.className = 'dock-action is-on' + (hs.zone === 'act' ? ' is-focus' : '');
@@ -1463,7 +1489,7 @@
     plateState = !n || hs.zone === null ? '' : hs.lifted ? 'on-lift' : S.c.focus === 'glass' && rowFocus ? 'on-focus' : S.c.focus === 'glass' && remembered ? 'on-sel' : '';
     renderPhotoPlate(items[anchor] ? items[anchor].id : '', width, compact ? 88 : 134, y, plateState);
     if (compact && !hs.lifted && (hs.zone === 'tiles' || hs.zone === 'act') && items[anchor]) {
-      s = hs.arr.slots[anchor]; label = (s.removed ? 'Restore ' : 'Remove ') + app(s.id).name; aw = actionWidth(label);
+      s = hs.arr.slots[anchor]; label = (s.removed ? 'Restore ' : tr('Remove ', 'Rimuovi ')) + app(s.id).name; aw = actionWidth(label);
       setHTML(phAction, '<span>' + esc(label) + '</span>');
       phAction.className = 'ph-action is-on' + (hs.zone === 'act' ? ' is-focus' : '');
       phAction.style.width = aw + 'px';
@@ -1506,7 +1532,7 @@
       var applied = item.axis && S.c[item.axis] === item.value;
       var loading = !!(item.axis && S.pending && S.pending.target[item.axis] === item.value && S.pending.row === item.axis);
       return '<button type="button" tabindex="-1" class="setting-choice' + (cls ? ' ' + cls : '') + (t.f.action === item.action ? ' is-focus' : '') + (item.disabled ? ' is-disabled' : '') + (applied ? ' is-applied' : '') + (loading ? ' is-loading' : '') + '"'
-        + (item.axis ? ' role="radio" aria-checked="' + !!applied + '"' : '') + ' aria-label="' + esc(item.axis && item.value === 'both' ? 'Icons and text' : item.label) + '" aria-disabled="' + !!item.disabled + '" aria-busy="' + loading + '"'
+        + (item.axis ? ' role="radio" aria-checked="' + !!applied + '"' : '') + ' aria-label="' + esc(item.axis && item.value === 'both' ? tr('Icons and text', 'Icone e testo') : item.label) + '" aria-disabled="' + !!item.disabled + '" aria-busy="' + loading + '"'
         + ' data-z="detail" data-i="0" data-id="' + item.action + '" data-action="' + item.action + '">' + inner
         + (item.axis ? '<span class="setting-tick" aria-hidden="true">' + (applied ? icon('check') : '') + '</span>' : '') + '</button>';
     }
@@ -1530,18 +1556,18 @@
     if (S.pending) status = '<p>Loading ' + esc(S.pending.row === 'font' ? FONTS[S.pending.target.font].name : 'your choice') + '…</p><p>Back cancels this change.</p>';
     else if (error) {
       status = '<p class="setting-error">' + (error.type === 'save' ? 'Couldn’t save this change.' : error.type === 'font' ? 'Couldn’t load ' + esc(FONTS[error.font].name) + '.' : 'Couldn’t load this appearance.') + ' Your current choice is kept.</p>'
-        + command({ action: 'settings.retry', label: 'Try again' }, '<span>Try again</span>', 'setting-retry');
+        + command({ action: 'settings.retry', label: tr('Try again', 'Riprova') }, '<span>' + tr('Try again', 'Riprova') + '</span>', 'setting-retry');
     }
     setHTML(appearanceStatus, status);
-    hint = selected.disabled ? '' : selected.action === 'settings.back' ? 'Return to ' + detailParent(t) : selected.action === 'settings.retry' ? 'Retry this change' : selected.axis ? 'Apply selected setting' : selected.action === 'background.wallpaper' ? 'Choose a wallpaper' : selected.action === 'background.rotation' ? 'Choose a rotation interval' : selected.action === 'android.buttons' ? 'Assign remote buttons'
-      : selected.action === 'buttons.add' ? 'Then press the remote button' : selected.action.indexOf('buttons.edit.') === 0 ? 'Change or remove this button'
-      : selected.action === 'buttons.service' ? 'Open Accessibility settings' : 'Open on the TV';
+    hint = selected.disabled ? '' : selected.action === 'settings.back' ? tr('Return to ', 'Torna a ') + detailParent(t) : selected.action === 'settings.retry' ? tr('Retry this change', 'Riprova') : selected.axis ? tr('Apply selected setting', 'Applica la scelta') : selected.action === 'background.wallpaper' ? tr('Choose a wallpaper', 'Scegli una foto') : selected.action === 'background.rotation' ? tr('Choose a rotation interval', 'Scegli intervallo') : selected.action === 'android.buttons' ? tr('Assign remote buttons', 'Assegna tasti')
+      : selected.action === 'buttons.add' ? tr('Then press the remote button', 'Poi premi il tasto') : selected.action.indexOf('buttons.edit.') === 0 ? tr('Change or remove this button', 'Modifica o rimuovi tasto')
+      : selected.action === 'buttons.service' ? tr('Open Accessibility settings', 'Apri Accessibilità') : tr('Open on the TV', 'Apri sulla TV');
     setHTML(appearanceDesc, hint ? '<span class="remote-key">OK</span><span>' + esc(hint) + '</span>' : '');
   }
   function renderWallpaper(t) {
     V.wallpaper.norm(t);
     appearanceEl.className = 'appearance detail-wallpaper';
-    appearanceTitle.textContent = 'Wallpaper';
+    appearanceTitle.textContent = tr('Wallpaper', 'Fotografia');
     appearanceRows.className = 'appearance-rows wallpaper-picker';
     setHTML(appearanceBack, '<button type="button" tabindex="-1" class="setting-choice setting-back' + (t.f.zone === 'back' ? ' is-focus' : '') + '" data-z="wall-back" data-action="wallpaper.back">' + icon('left') + '<span>Background</span></button>');
     setHTML(appearanceRows, '<div class="wallpaper-edge wallpaper-before" aria-hidden="true">' + icon('up') + '</div><div class="wallpaper-list" role="radiogroup" aria-label="Wallpaper"><div class="wallpaper-rows"></div></div><div class="wallpaper-edge wallpaper-after" aria-hidden="true">' + icon('down') + '</div>');
@@ -1566,12 +1592,12 @@
     rows.style.transform = 'translate3d(0,' + (-t.top * WALL_ROW) + 'px,0)';
     appearanceRows.querySelector('.wallpaper-before').className = 'wallpaper-edge wallpaper-before' + (t.top > 0 ? ' is-on' : '');
     appearanceRows.querySelector('.wallpaper-after').className = 'wallpaper-edge wallpaper-after' + (t.top + WALL_VISIBLE < WALLS.length ? ' is-on' : '');
-    note = t.previewDue ? 'Preparing ' + candidate.name + '…' : S.wallPending ? (t.applyPending ? 'Applying ' : 'Loading ') + candidate.name + '…' : shown.id === S.c.wall ? 'Applied' : 'Preview';
+    note = t.previewDue ? tr('Preparing ', 'Preparazione ') + candidate.name + '…' : S.wallPending ? (t.applyPending ? tr('Applying ', 'Applicazione ') : tr('Loading ', 'Caricamento ')) + candidate.name + '…' : shown.id === S.c.wall ? tr('Applied', 'Applicata') : tr('Preview', 'Anteprima');
     if (t.failedId) note = S.err ? 'Couldn’t save ' + wall(t.failedId).name + '.' : 'Couldn’t load ' + wall(t.failedId).name + '.';
-    status = '<p class="wallpaper-preview-name"><span>' + esc(shown.name) + '</span><span class="wallpaper-count">' + (wallIndex(shown.id) + 1) + ' of ' + WALLS.length + '</span></p><p class="wallpaper-preview-state' + (t.failedId ? ' setting-error' : '') + '">' + esc(note) + '</p>';
-    if (t.failedId) status += '<button type="button" tabindex="-1" class="setting-choice setting-retry' + (t.f.zone === 'retry' ? ' is-focus' : '') + '" data-z="wall-retry" data-action="wallpaper.retry">Try again</button>';
+    status = '<p class="wallpaper-preview-name"><span>' + esc(shown.name) + '</span><span class="wallpaper-count">' + (wallIndex(shown.id) + 1) + tr(' of ', ' di ') + WALLS.length + '</span></p><p class="wallpaper-preview-state' + (t.failedId ? ' setting-error' : '') + '">' + esc(note) + '</p>';
+    if (t.failedId) status += '<button type="button" tabindex="-1" class="setting-choice setting-retry' + (t.f.zone === 'retry' ? ' is-focus' : '') + '" data-z="wall-retry" data-action="wallpaper.retry">' + tr('Try again', 'Riprova') + '</button>';
     setHTML(appearanceStatus, status);
-    hint = t.f.zone === 'back' ? 'Return to Background' : t.f.zone === 'retry' ? 'Retry this photo' : 'Apply selected photo';
+    hint = t.f.zone === 'back' ? tr('Return to Background', 'Torna allo sfondo') : t.f.zone === 'retry' ? tr('Retry this photo', 'Riprova con questa foto') : tr('Apply selected photo', 'Applica la foto');
     if (t.f.zone === 'photo' && candidate.id === S.c.wall && !S.pending && !t.failedId) hint = '';
     setHTML(appearanceDesc, hint ? '<span class="remote-key">OK</span><span>' + hint + '</span>' : '');
   }
@@ -1626,27 +1652,27 @@
         + '<div class="row-cue grid-before" data-slot="before" aria-hidden="true">' + icon('up') + '</div><div class="row-cue grid-after" data-slot="after" aria-hidden="true">' + icon('down') + '</div>';
     },
     editor: function () {
-      return '<h2 class="s-title">Apps on Home</h2><p class="s-sub" data-slot="sub"></p><div class="s-head" data-slot="head"></div>'
-        + '<p class="s-label z-home" data-slot="lh"></p><p class="s-label z-other">Not on Home</p>'
+      return '<h2 class="s-title">' + tr('Apps on Home', 'App sulla Home') + '</h2><p class="s-sub" data-slot="sub"></p><div class="s-head" data-slot="head"></div>'
+        + '<p class="s-label z-home" data-slot="lh"></p><p class="s-label z-other">' + tr('Not on Home', 'Fuori dalla Home') + '</p>'
         + '<div class="ed-home" data-slot="home"></div><div class="ed-order-break" data-slot="break">Then scroll</div><div class="ed-other-view" data-slot="ov"><div class="ed-other" data-slot="other"></div></div><div class="ed-origin" data-slot="origin"></div>'
         + '<div class="row-cue editor-before" data-slot="otherBefore" aria-hidden="true">' + icon('up') + '</div><div class="row-cue editor-after" data-slot="otherAfter" aria-hidden="true">' + icon('down') + '</div>';
     },
-    settings: function () { return '<h2 class="s-title">Settings</h2><div class="settings-overview" data-slot="list"></div><p class="settings-overview-hint"><span class="remote-key">OK</span><span>Open selected group</span></p>'; },
+    settings: function () { return '<h2 class="s-title">' + tr('Settings', 'Impostazioni') + '</h2><div class="settings-overview" data-slot="list"></div><p class="settings-overview-hint"><span class="remote-key">OK</span><span>' + tr('Open selected group', 'Apri sezione') + '</span></p>'; },
     message: function (t) {
       var m = messageContent(t);
       return '<h2 class="msg-title">' + esc(m.title) + '</h2><p class="msg-line">' + esc(m.line) + '</p><p class="msg-note">' + esc(m.note) + '</p><div class="msg-acts" data-slot="acts"></div>';
     }
   };
   function gridTileHtml(id, target) {
-    var a = app(id), state = target !== undefined ? (a.appId === target ? badge(true) + '<span>Assigned</span>' : '') : onHome(id) ? badge(true) + '<span>On Home</span>' : '';
+    var a = app(id), state = target !== undefined ? (a.appId === target ? badge(true) + '<span>' + tr('Assigned', 'Assegnato') + '</span>' : '') : onHome(id) ? badge(true) + '<span>' + tr('On Home', 'Sulla Home') + '</span>' : '';
     return '<span class="panel-content">' + appMark(a, 120, 72, 58) + '<span class="label">' + esc(a.name) + '</span></span><span class="state">' + state + '</span>';
   }
   var FILLS = {
     apps: function (t, el) {
       var f = t.f, items = appsItems(), n = items.length, rows = Math.ceil(n / COLS), vis = 3, row = Math.floor(f.i / COLS);
       var pick = t.mode === 'pick', target = pick ? t.button.target : undefined;
-      setHTML(el.title, pick ? esc('Choose what ' + t.button.name + ' opens') : 'All apps');
-      setHTML(el.sub, esc(catalog.loading ? 'Loading installed apps…' : catalog.error || (!n ? 'No installed apps found.' : pick ? 'OK assigns it. Back keeps the current choice.' : '')));
+      setHTML(el.title, pick ? esc(tr('Choose what ', 'Scegli cosa apre ') + t.button.name + tr(' opens', '')) : tr('All apps', 'Tutte le app'));
+      setHTML(el.sub, esc(catalog.loading ? tr('Loading installed apps…', 'Caricamento app…') : catalog.error || (!n ? tr('No installed apps found.', 'Nessuna app trovata.') : pick ? tr('OK assigns it. Back keeps the current choice.', 'OK per assegnare. Indietro per annullare.') : '')));
       setHTML(el.head, headButtons(appsHead(t), f.zone === 'head' ? 0 : -1, 'apps'));
       el.head.className = 's-head' + (f.zone === 'head' ? ' is-awake' : '');
       if (f.zone === 'grid') { if (row < t.top) t.top = row; if (row > t.top + vis - 1) t.top = row - vis + 1; }
@@ -1667,11 +1693,11 @@
     editor: function (t, el) {
       var f = t.f, H = t.lifted ? t.lifted.order : S.c.home, O = otherGroups(), list = O.recent.concat(O.rest), full = S.c.home.length >= CAP;
       var entries = [], ys = [], y = 0, yf, minTop, maxTop = 0, rowEnd, before = false, afterRows = false;
-      var hint = catalog.error ? catalog.error : catalog.loading ? 'Loading installed apps…' : f.zone === 'head' && f.h === 0 ? undoCaption() : f.zone === 'home' && f.part === 'remove' ? (H.length <= 1 ? LAST : app(H[f.i]).name + ' stays installed.') : '';
-      setHTML(el.sub, editStatus(hint, t.lifted ? 'Moving ' + app(t.lifted.id).name + '. OK places it, Back puts it back.' : ''));
-      setHTML(el.head, headButtons([['undo', 'Undo', S.undo.length ? '' : 'is-idle', 'undo'], ['done', 'Done', '', 'check']], f.zone === 'head' ? f.h : -1, 'editor'));
+      var hint = catalog.error ? catalog.error : catalog.loading ? tr('Loading installed apps…', 'Caricamento app…') : f.zone === 'head' && f.h === 0 ? undoCaption() : f.zone === 'home' && f.part === 'remove' ? (H.length <= 1 ? LAST : app(H[f.i]).name + tr(' stays installed.', ' rimane installata.')) : '';
+      setHTML(el.sub, editStatus(hint, t.lifted ? tr('Moving ', 'Sposta ') + app(t.lifted.id).name + tr('. OK places it, Back puts it back.', '. OK conferma, Indietro annulla.') : ''));
+      setHTML(el.head, headButtons([['undo', tr('Undo', 'Annulla'), S.undo.length ? '' : 'is-idle', 'undo'], ['done', tr('Done', 'Fine'), '', 'check']], f.zone === 'head' ? f.h : -1, 'editor'));
       el.head.className = 's-head' + (f.zone === 'head' ? ' is-awake' : '');
-      setHTML(el.lh, 'On Home <span class="s-count">' + S.c.home.length + ' of ' + CAP + '</span>');
+      setHTML(el.lh, tr('On Home ', 'Sulla Home ') + '<span class="s-count">' + S.c.home.length + tr(' of ', ' di ') + CAP + '</span>');
       el['break'].className = 'ed-order-break' + (H.length > editorCut() ? ' is-on' : '');
       el['break'].style.top = (264 + editorCut() * ED_ROW) + 'px';
 
@@ -1683,16 +1709,16 @@
         row.querySelector('.er-num').textContent = String(i + 1);
         row.firstChild.className = 'er-name' + (here && (f.part === 'name' || lifted) ? ' is-focus' : '');
         row.lastChild.className = 'er-rm' + (here && f.part === 'remove' && !lifted ? ' is-focus' : '') + (H.length <= 1 ? ' is-limit' : '');
-        row.lastChild.firstChild.textContent = H.length <= 1 ? LAST : 'Remove from Home';
+        row.lastChild.firstChild.textContent = H.length <= 1 ? LAST : tr('Remove from Home', 'Rimuovi dalla Home');
         attrs(row.firstChild, 'name', i, 'editor.move.' + it.id);
         attrs(row.lastChild, 'remove', i, 'editor.remove.' + it.id);
       });
       el.origin.className = 'ed-origin' + (t.lifted && t.lifted.from !== f.i ? ' is-on' : '');
       if (t.lifted) el.origin.style.transform = 'translate3d(0,' + (264 + editorHomeY(t.lifted.from) + 16) + 'px,0)';
 
-      if (O.recent.length) { entries.push({ key: 'sep-recent', sep: 'Recently removed', y: y }); y += ED_SEP; }
+      if (O.recent.length) { entries.push({ key: 'sep-recent', sep: tr('Recently removed', 'Rimosse di recente'), y: y }); y += ED_SEP; }
       O.recent.forEach(function (id) { entries.push({ key: id, id: id, y: y }); ys.push(y); y += ED_ROW; });
-      if (O.recent.length && O.rest.length) { entries.push({ key: 'sep-rest', sep: 'Other installed apps', y: y }); y += ED_SEP; }
+      if (O.recent.length && O.rest.length) { entries.push({ key: 'sep-rest', sep: tr('Other installed apps', 'Altre app installate'), y: y }); y += ED_SEP; }
       O.rest.forEach(function (id) { entries.push({ key: id, id: id, y: y }); ys.push(y); y += ED_ROW; });
       if (f.zone === 'other' && ys.length) {
         yf = ys[f.j] - (O.recent.length && (f.j === 0 || f.j === O.recent.length) ? ED_SEP : 0);
@@ -1713,7 +1739,7 @@
         if (it.sep) { setContent(row, 'sep|' + it.sep, esc(it.sep)); row.className = 'eo-sep'; return; }
         j = list.indexOf(it.id); focus = f.zone === 'other' && j === f.j; a = app(it.id);
         setContent(row, it.id, '<span class="panel-content">' + smallMark(a) + '<span class="eo-text">' + esc(a.name) + '</span><span class="eo-verb"></span></span>');
-        row.querySelector('.eo-verb').innerHTML = focus ? '<span class="verb' + (full ? ' is-off' : '') + '">' + (full ? 'Home is full' : 'Add to Home') + '</span>' : '';
+        row.querySelector('.eo-verb').innerHTML = focus ? '<span class="verb' + (full ? ' is-off' : '') + '">' + (full ? tr('Home is full', 'Home piena') : tr('Add to Home', 'Aggiungi alla Home')) + '</span>' : '';
         row.className = 'eo' + (focus ? ' is-focus' : '');
         row.setAttribute('role', 'button');
         attrs(row, 'other', j, 'editor.add.' + it.id);
@@ -1759,7 +1785,8 @@
     imgs.fieldAlt = makeImg('ph-field-img', fieldSrc(look.wall, look.material));
     imgs.utility = makeImg('ph-field-img', fieldSrc(look.wall, look.material));
     imgs.utilityAlt = makeImg('ph-field-img', fieldSrc(look.wall, look.material));
-    keys = Object.keys(imgs); left = keys.length;
+    // Decode each URL only once. The four field layers share the same bitmap.
+    keys = ['photo', 'bg', 'mat', 'field']; left = keys.length;
     keys.forEach(function (k) { whenReady(imgs[k], function (ok) {
       allOk = allOk && ok;
       if (--left || token !== wallToken) return;
@@ -1864,7 +1891,7 @@
 
   /* ---------- Lifecycle and remote input ---------- */
   var clockTimer = 0, rotationTimer = 0, activeSince = 0, activeMs = 0, rotationKey = '';
-  function rotationActive() { return !document.hidden && top().id === 'home' && S.c.bg === 'photo' && !S.pending && mode().min > 0; }
+  function rotationActive() { return !prefs.lock && !panel && !document.hidden && top().id === 'home' && S.c.bg === 'photo' && !S.pending && mode().min > 0; }
   function pauseRotation() {
     if (activeSince) { activeMs += Date.now() - activeSince; activeSince = 0; }
     clearTimeout(rotationTimer); rotationTimer = 0;
@@ -1878,19 +1905,21 @@
     activeSince = Date.now();
     rotationTimer = setTimeout(function () {
       pauseRotation(); activeMs = 0;
-      if (rotationActive()) setLook({ wall: WALLS[(wallIndex(S.c.wall) + 1) % WALLS.length].id }, { row: 'bg' });
+      if (rotationActive()) setLook({ wall: nextPhoto(S.c.wall) }, { row: 'bg' });
     }, Math.max(10, mode().min * QA.minuteMs - activeMs));
   }
   function updateClock() {
     clearTimeout(clockTimer);
     if (document.hidden) return;
+    ambience();
     if (top().id === 'home' || isSettingsDetail(top())) renderCaption(top(), homeState(top()));
     clockTimer = setTimeout(updateClock, 60000 - (Date.now() % 60000) + 30);
   }
   function focusStage() { try { stage.focus({ preventScroll: true }); } catch (e) { stage.focus(); } }
   function after() { norm(); render(); syncRotation(); }
   function goScene(name) {
-    if (top().id === 'wallpaper') cancelWallpaperTimer(top());
+    if (top().learning) closeMessage(top());
+    if (top().id === 'wallpaper') closeWallpaper(top());
     S.stack = [S.stack[0]]; S.stack[0].f.zone = 'apps'; clearSession(); restoreLook();
     if (name === 'apps') openApps();
     else if (name === 'settings') openSettings();
@@ -1931,6 +1960,7 @@
   }
 
   utilsEl.addEventListener('mouseover', function (ev) {
+    if (panel) return;
     var b = ev.target, t = top(), z, i;
     if (utilsEl.className.indexOf('quiet-utils') < 0 || t.lifted) return;
     while (b && b !== utilsEl && !(b.getAttribute && b.getAttribute('data-z'))) b = b.parentNode;
@@ -1944,6 +1974,11 @@
   });
   stage.addEventListener('click', function (ev) {
     var el = ev.target;
+    if (panel) {
+      while (el && el !== stage && !el.hasAttribute('data-option')) el = el.parentNode;
+      if (el && el !== stage) { panel.i = Number(el.getAttribute('data-option')); panelKey('ok'); }
+      return;
+    }
     while (el && el !== stage && !(el.getAttribute && el.getAttribute('data-z'))) el = el.parentNode;
     focusStage();
     if (!el || el === stage) return;
@@ -1957,7 +1992,7 @@
     ev.preventDefault();
     if (k === 'ok' || k === 'back') { if (ev.repeat || heldKeys[code]) return; heldKeys[code] = true; }
     if (hold) cancelHold();
-    if (k === 'ok' && !S.photoMode && holdable(focusedAction())) { startHold(code, focusedAction()); return; }
+    if (k === 'ok' && !panel && !S.photoMode && holdable(focusedAction())) { startHold(code, focusedAction()); return; }
     press(k);
   });
   document.addEventListener('keyup', function (ev) { delete heldKeys[ev.keyCode]; endHold(ev.keyCode); });
@@ -1965,7 +2000,7 @@
   window.addEventListener('focus', function () { fit(); release(); focusStage(); after(); updateClock(); });
   document.addEventListener('visibilitychange', function () {
     heldKeys = {};
-    if (document.hidden) { pauseRotation(); clearTimeout(clockTimer); }
+    if (document.hidden) { cancelHold(); pauseRotation(); clearTimeout(clockTimer); }
     else { fit(); release(); after(); updateClock(); focusStage(); }
   });
   window.addEventListener('resize', fit);
@@ -2007,23 +2042,255 @@
   QA.activate = function (action) { return activate(action) ? QA.state() : null; };
   QA.actions = function () { var view = isSettingsDetail(top()) ? appearanceEl : sheetEl.hidden ? homeEl : sheetEl; return Array.prototype.filter.call(view.querySelectorAll('[data-action]'), renderedAction).map(function (el) { return el.getAttribute('data-action'); }); };
 
+  /* Secondary controls. Keep the existing Home and settings focus underneath the panel. */
+  var pinnedWall, overlay = document.createElement('div'), veil = document.createElement('div'), offline = document.createElement('div');
+  overlay.id = 'tools'; overlay.hidden = true; overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true');
+  veil.id = 'night'; offline.id = 'offline'; offline.hidden = true;
+  stage.appendChild(veil); stage.appendChild(offline); stage.appendChild(overlay);
+  function tr(en, it) { return prefs.it ? it : en; }
+  function saveOptions() {
+    try { localStorage.setItem(OPTIONS, JSON.stringify(prefs)); }
+    catch (e) { notice(tr('Save failed', 'Salvataggio non riuscito')); return false; }
+    FrameDevice.extra('keepPhotos', [JSON.stringify(prefs.favourites.concat(prefs.lock ? [S.c.wall] : []))]);
+    ambience();
+    return true;
+  }
+  function isNight() {
+    var hour = new Date().getHours(), from = prefs.from == null ? 22 : prefs.from, to = prefs.to == null ? 7 : prefs.to;
+    return prefs.night && (from < to ? hour >= from && hour < to : hour >= from || hour < to);
+  }
+  function ambience() {
+    veil.hidden = !isNight();
+    offline.hidden = !prefs.indicator || FrameDevice.extra('online', [], true);
+    offline.textContent = tr('Offline', 'Rete assente');
+  }
+  function row(label, run, value) { return { label: label, run: run, value: value || '' }; }
+  function toggle(label, key, redraw) {
+    return row(label, function () { prefs[key] = !prefs[key]; if (saveOptions()) redraw(); }, prefs[key] ? '✓' : '–');
+  }
+  function menu(title, rows, back, note) {
+    var i = panel && panel.title === title && panel.rows.length === rows.length ? Math.min(panel.i, rows.length - 1) : 0;
+    panel = { title: title, rows: rows, i: i, back: back, note: note };
+    pauseRotation(); drawPanel();
+  }
+  function drawPanel() {
+    var first = clamp(panel.i - 4, 0, Math.max(0, panel.rows.length - 8));
+    overlay.hidden = false;
+    overlay.innerHTML = '<section><h2>' + esc(panel.title) + '</h2><p>' + esc(panel.note || '') + '</p>' +
+      panel.rows.slice(first, first + 8).map(function (r, index) {
+        return '<div data-option="' + (first + index) + '" class="tool-row' + (first + index === panel.i ? ' selected' : '') + '"><span>' + esc(r.label) + '</span><b>' + esc(r.value) + '</b></div>';
+      }).join('') + '<footer>↑ ↓ &nbsp; ' + (panel.i + 1) + ' / ' + panel.rows.length + ' &nbsp; · &nbsp; OK &nbsp; · &nbsp; ' + tr('Back', 'Indietro') + '</footer></section>';
+  }
+  function dismiss() {
+    panel = null; overlay.hidden = true; overlay.innerHTML = ''; syncRotation();
+  }
+  function panelKey(k) {
+    if (k === 'back' || k === 'left') { (panel.back || dismiss)(); return; }
+    if (k === 'ok') { panel.rows[panel.i].run(); return; }
+    panel.i = clamp(panel.i + (k === 'up' ? -1 : k === 'down' ? 1 : 0), 0, panel.rows.length - 1);
+    drawPanel();
+  }
+  function notice(text, back) { menu('CleanFrame TV', [row('OK', back || dismiss)], back, text); }
+  function reopen(name) { dismiss(); goScene(name); }
+  function toolsMenu() {
+    menu(tr('Personalisation', 'Personalizzazione'), [
+      row(tr('Quick settings', 'Impostazioni rapide'), function () { quick(toolsMenu); }),
+      toggle(tr('Hold OK for app menu', 'Tieni premuto OK per il menu app'), 'menu', toolsMenu),
+      row(tr('Manage apps', 'Gestisci app'), manageApps),
+      row(tr('Preferred apps', 'App preferite per servizio'), clients),
+      row(tr('Remote shortcuts', 'Scorciatoie telecomando'), buttonsMenu),
+      row(tr('Photos', 'Fotografie'), photoMenu),
+      row(tr('Night mode', 'Modalità notturna'), nightMenu),
+      toggle(tr('Show when offline', 'Segnala rete assente'), 'indicator', toolsMenu),
+      row(tr('Language', 'Lingua'), function () { prefs.it = !prefs.it; if (saveOptions()) location.reload(); }, prefs.it ? 'Italiano' : 'English'),
+      row(tr('Local backup', 'Backup locale'), backups)
+    ]);
+  }
+  function shortcut(key, id) {
+    dismiss();
+    var error = FrameDevice.extra('shortcut', [key, id || ''], 'Android TV');
+    if (error) menu(tr('Shortcut unavailable', 'Scorciatoia non disponibile'), [
+      row(tr('Open TV settings', 'Apri impostazioni TV'), function () { dismiss(); perform('TV', FrameDevice.settings); })
+    ]);
+  }
+  function quick(back) {
+    menu(tr('Quick settings', 'Impostazioni rapide'), [
+      row(tr('Last app', 'Ultima app'), function () { dismiss(); perform('App', function (done) { FrameDevice.launchApp('@last', done); }); }),
+      row(tr('Next photo', 'Foto successiva'), advance),
+      row(tr('Photos', 'Fotografie'), photoMenu)
+    ].concat([['bluetooth','Bluetooth','Bluetooth'],['wifi','Wi-Fi','Wi-Fi'],['picture','Picture','Immagine'],['audio','Sound','Audio'],['apps','Apps','Applicazioni'],['tv','TV settings','Impostazioni TV']].map(function (a) {
+      return row(tr(a[1], a[2]), function () { shortcut(a[0]); });
+    })), back);
+  }
+  window.CleanFrameShortcut = function (action) {
+    window.CleanFrameHome();
+    if (action === '@quick') quick();
+    if (action === '@photo') { enterPhotoMode(); after(); }
+  };
+  function manageApps() {
+    var rows = ALPHA.map(function (id) { return row(app(id).name, function () { contextMenu('apps.open.' + id, manageApps); }); });
+    prefs.hidden.forEach(function (pkg) {
+      rows.unshift(row(tr('Show ', 'Mostra ') + pkg, function () {
+        prefs.hidden = without(prefs.hidden, pkg); if (saveOptions()) { refreshCatalog(); manageApps(); }
+      }));
+    });
+    if (!rows.length) return notice(tr('No apps', 'Nessuna app'), toolsMenu);
+    menu(tr('Manage apps', 'Gestisci app'), rows, toolsMenu);
+  }
+  function contextMenu(action, back) {
+    var id = action.replace(/^(home\.app\.|apps\.open\.)/, ''), a = app(id), pkg = a.appId, input = pkg.indexOf('input.') === 0;
+    function done() { dismiss(); refreshCatalog(); after(); }
+    var rows = [];
+    if (!input) rows.push(row(tr('Close app', 'Chiudi app'), function () { dismiss(); closeApp(action); }));
+    if (onHome(id)) rows.push(row(tr('Move', 'Sposta'), function () {
+      setSel(id); reopen('editor'); press('ok');
+    }));
+    rows.push(row(tr('Rename', 'Rinomina'), function () {
+      dismiss(); FrameDevice.extra('editName', [pkg, a.name, tr('Name · clear to reset', 'Nome · cancella per ripristinare')]);
+    }));
+    rows.push(row(tr('Change icon', 'Cambia icona'), function () {
+      menu(a.name, [['auto','Automatic','Automatica'],['native','App icon','Icona app'],['letters','Initials','Iniziali']].map(function (o) {
+        return row(tr(o[1],o[2]), function () { prefs.icons[pkg] = o[0]; if (saveOptions()) done(); }, (prefs.icons[pkg] || 'auto') === o[0] ? '✓' : '');
+      }), function () { contextMenu(action, back); });
+    }));
+    rows.push(row(onHome(id) ? tr('Remove from Home', 'Rimuovi dalla Home') : tr('Add to Home', 'Aggiungi alla Home'), function () {
+      if (onHome(id) ? homeRemove(id) : homeAdd(id)) done(); else notice(S.note || tr('Save failed', 'Salvataggio non riuscito'), back);
+    }));
+    if (!onHome(id)) rows.push(row(tr('Hide app', 'Nascondi app'), function () { prefs.hidden.push(pkg); if (saveOptions()) done(); }));
+    if (!input) rows.push(row(tr('App info', 'Informazioni app'), function () { shortcut('info', pkg); }));
+    menu(a.name, rows, back, onHome(id) ? tr('Remove from Home before hiding.', 'Per nascondere, rimuovi prima dalla Home.') : '');
+  }
+  function clients() {
+    var rows = FrameDevice.clients().map(function (brand) {
+      return row(brand.name, function () {
+        menu(brand.name, brand.apps.map(function (a) {
+          return row(a.name, function () {
+            if (S.c.home.indexOf(a.appId) >= 0) return notice(tr('Remove the duplicate from Home first', 'Prima rimuovi il doppione dalla Home'), clients);
+            prefs.clients[brand.id] = a.appId; prefs.hidden = without(prefs.hidden, a.appId);
+            if (saveOptions()) location.reload();
+          }, a.appId);
+        }), clients);
+      });
+    });
+    if (!rows.length) return notice(tr('No alternative apps installed', 'Nessuna app alternativa installata'), toolsMenu);
+    menu(tr('Preferred apps', 'App preferite per servizio'), rows, toolsMenu);
+  }
+  function buttonsMenu() {
+    var rows = remoteButtons().buttons.map(function (b) {
+      function gestures() {
+        menu(b.name, [['single','Press','Pressione singola'],['twice','Double press','Doppia pressione'],['hold','Hold','Pressione lunga']].map(function (g) {
+          var kind = g[0], target = kind === 'single' ? b.target : JSON.parse(FrameDevice.extra('gesturesJson', [kind], '{}'))[b.code];
+          var choices = [['@last',tr('Last app','Ultima app')],['@quick',tr('Quick settings','Impostazioni rapide')],['@photo',tr('Photo mode','Modalità foto')]];
+          if (kind !== 'single') choices.unshift(['',tr('Off','Disattivata')]);
+          ALPHA.forEach(function (id) { choices.push([app(id).appId,app(id).name]); });
+          var chosen = choices.filter(function (c) { return c[0] === target; })[0];
+          return row(tr(g[1], g[2]), function () {
+            menu(tr(g[1],g[2]), choices.map(function (c) {
+              return row(c[1], function () {
+                if (kind === 'single') FrameDevice.setButton(b.code, c[0], function (err) { if (err) notice(err.message); else { b.target = c[0]; gestures(); } });
+                else { FrameDevice.extra('setGesture', [b.code,kind,c[0]]); gestures(); }
+              }, c[0] === target ? '✓' : '');
+            }), gestures);
+          }, chosen ? chosen[1] : target || '–');
+        }), buttonsMenu);
+      }
+      return row(b.name, gestures);
+    });
+    rows.push(row(tr('Add or remove buttons', 'Aggiungi o rimuovi tasti'), function () { dismiss(); openAppearance('buttons'); after(); }));
+    menu(tr('Remote shortcuts','Scorciatoie telecomando'), rows, toolsMenu);
+  }
+  function nightMenu() {
+    var rows = [toggle(tr('Night mode','Modalità notturna'), 'night', nightMenu)];
+    rows.push(toggle(tr('Rotate favourites at night','Di notte ruota i preferiti'), 'nightOnly', nightMenu));
+    ['from','to'].forEach(function (key, i) {
+      var label = i ? tr('Until','Fino alle') : tr('From','Dalle'), hours = [], h;
+      function hour(n) { return row(n + ':00', function () { prefs[key] = n; if (saveOptions()) nightMenu(); }); }
+      for (h = 0; h < 24; h++) hours.push(hour(h));
+      rows.push(row(label, function () { menu(label, hours, nightMenu); }, (prefs[key] == null ? (i ? 7 : 22) : prefs[key]) + ':00'));
+    });
+    menu(tr('Night mode','Modalità notturna'), rows, toolsMenu);
+  }
+  function nextPhoto(id) {
+    var pool = WALLS.filter(function (w) { return !(prefs.only || (prefs.nightOnly && isNight())) || prefs.favourites.indexOf(w.id) >= 0; });
+    if (prefs.lock || !pool.length) return id;
+    return pool[(pool.indexOf(wall(id)) + 1) % pool.length].id;
+  }
+  function advance() {
+    var id = nextPhoto(S.c.wall);
+    if (id === S.c.wall) return notice(tr('Unlock or add photos first', 'Sblocca o aggiungi prima altre foto'), photoMenu);
+    reopen('home'); setLook({ wall: id, bg: 'photo' }, { row: 'bg' });
+  }
+  function photoMenu() {
+    var w = wall(S.c.wall), fav = prefs.favourites.indexOf(w.id) >= 0;
+    var rows = [
+      row(tr('Next photo','Foto successiva'), advance),
+      row(fav ? tr('Remove favourite','Rimuovi dai preferiti') : tr('Add favourite','Aggiungi ai preferiti'), function () {
+        prefs.favourites = fav ? without(prefs.favourites,w.id) : prefs.favourites.concat(w.id);
+        if (saveOptions()) photoMenu();
+      }),
+      toggle(tr('Lock rotation','Blocca rotazione'), 'lock', photoMenu),
+      toggle(tr('Rotate favourites only','Ruota solo i preferiti'), 'only', photoMenu),
+      row(tr('Hide photo','Nascondi foto'), function () {
+        if (WALLS.length < 2) return notice(tr('Keep at least one photo','Mantieni almeno una foto'), photoMenu);
+        prefs.skipped.push(w.id); prefs.lock = false;
+        if (!saveOptions()) return;
+        WALLS_SOURCE = null; useSource(S.c.source); reopen('home'); setLook({wall: WALLS[0].id}, {row:'bg'});
+      }),
+      row(tr('Show all hidden photos','Mostra tutte le foto nascoste'), function () {
+        prefs.skipped = []; WALLS_SOURCE = null; if (saveOptions()) { useSource(S.c.source); photoMenu(); }
+      })
+    ];
+    menu(w.name, rows, toolsMenu, w.caption || '');
+  }
+  function backups() {
+    function confirm(label, run) {
+      menu(label, [row(tr('Cancel','Annulla'), backups), row(tr('Confirm','Conferma'), run)], backups);
+    }
+    var create = tr('Save local copy','Salva copia locale'), restore = tr('Restore copy','Ripristina copia');
+    menu(tr('Local backup','Backup locale'), [
+      row(create, function () { confirm(create, function () {
+        var data = JSON.stringify({ home: localStorage.getItem(KEY), options: prefs });
+        notice(FrameDevice.extra('backup',[data],false) ? tr('Backup saved','Copia salvata') : tr('Save failed','Salvataggio non riuscito'), backups);
+      }); }),
+      row(restore, function () { confirm(restore, function () {
+        var old = localStorage.getItem(KEY), options = localStorage.getItem(OPTIONS);
+        try {
+          var data = JSON.parse(JSON.parse(FrameDevice.extra('snapshot', [], '')).web);
+          if (!JSON.parse(data.home) || !data.options) throw Error();
+          localStorage.setItem(KEY, data.home); localStorage.setItem(OPTIONS, JSON.stringify(data.options));
+          if (!FrameDevice.extra('restore', [], false)) throw Error();
+          localStorage.removeItem('cleanframe.catalog.v1'); location.reload();
+        } catch (e) {
+          localStorage.setItem(KEY, old); localStorage.setItem(OPTIONS, options || '{}');
+          notice(tr('No valid backup', 'Nessuna copia valida'), backups);
+        }
+      }); })
+    ], toolsMenu, tr('One copy on this TV. Uninstalling removes it.', 'Una copia sulla TV. Disinstallando si perde.'));
+  }
+
   /* ---------- Start ---------- */
   cueL.innerHTML = icon('left'); cueR.innerHTML = icon('right');
   initialise();
+  FrameDevice.extra('keepPhotos', [JSON.stringify(prefs.favourites.concat(prefs.lock ? [S.c.wall] : []))]);
   refreshCatalog();
   window.addEventListener('cleanframe:apps-changed', function () { refreshCatalog(); });
   /* New Bing photos: rebuild the lists; move off a photo that left the cache or a built-in fallback. */
   window.addEventListener('cleanframe:photos-updated', function () {
     var current = wall(S.c.wall), target;
+    if (top().id === 'wallpaper') { top().deferFeed = true; return; }
     setPhotos(FrameDevice.photos ? FrameDevice.photos() : []); useSource(S.c.source);
     target = wallFor(S.c.source, current && wall(current.id) ? current.id : '');
-    if (!current || !wall(current.id) || (S.c.source === 'bing' && current.source !== 'bing')) setLook({ wall: target }, { row: 'bg' });
+    if (!current || !wall(current.id) || (S.c.source === 'bing' && current.source !== 'bing')) {
+      // The old image can still be on screen until the replacement finishes decoding.
+      if (current && !wall(current.id)) ALL_WALLS.push(current);
+      setLook({ wall: target }, { row: 'bg' });
+    }
     else render();
   });
   /* Called by the Android shell when the remote's Home button is pressed while Home is already open. */
   /* Called by the Android shell for the remote's Back key (Android does not deliver it to the page). */
   window.CleanFrameBack = function () { release(); press('back'); };
-  window.CleanFrameHome = function () { leavePhotoMode(); if (top().id !== 'home') goScene('home'); norm(); render(); syncRotation(); };
+  window.CleanFrameHome = function () { cancelHold(); dismiss(); leavePhotoMode(); if (top().id !== 'home') goScene('home'); norm(); render(); syncRotation(); };
   setLook({}, { transient: true, startup: true });
   norm(); render(); fit(); focusStage(); updateClock(); syncRotation();
 })();

@@ -27,7 +27,7 @@ Download `CleanFrameTV-<version>.apk` from [Releases](https://github.com/mdrzn/c
 ## Install and make it Home
 
 ```sh
-adb install CleanFrameTV-0.2.0.apk
+adb install CleanFrameTV-0.4.0.apk
 adb shell cmd package set-home-activity io.github.mdrzn.cleanframetv/.HomeActivity
 adb shell input keyevent KEYCODE_HOME
 ```
@@ -48,6 +48,7 @@ adb shell am start -n io.github.mdrzn.cleanframetv/.HomeActivity --es config '{"
 | --- | --- |
 | `home` | Up to nine Home entries, in order: a brand id (`primevideo`, `youtube`, `netflix`, `disneyplus`, `jellyfin`, `twitch`, `appletv`, `stremio`, `spotify`, `hbomax`, `tubi`, `nintendoswitch`), a package name such as `it.rainet.androidtv`, or an input id such as `input.hw6` |
 | `inputNames` | Names for HDMI inputs: `{"input.hw5": "Nintendo Switch"}`. An empty name restores the TV's own label. |
+| `appNames` | Names for apps, by package: `{"org.example.player": "Video Player"}`. Shown on Home and in All apps; an empty name restores the app's own. |
 | `bg` | `photo`, `light`, `dark` |
 | `source` | `builtin` (bundled wallpapers, default) or `bing` (Bing photo of the day) |
 | `wall` | A bundled wallpaper (`misty`, `cove`, `forest`, `valley`, `night`, `peaks`, `bridge`, `ridge`, `golden`, `summit`, `goldcoast`, `sydney`, `amber`, `mint`, `alpine`) or a downloaded Bing photo (`bing-YYYYMMDD`) |

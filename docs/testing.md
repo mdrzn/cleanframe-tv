@@ -45,3 +45,5 @@ These checks need a TV or box you are allowed to experiment on. Keep the previou
 8. `adb shell dumpsys meminfo io.github.mdrzn.cleanframetv` and `adb logcat` for crashes (`AndroidRuntime`, `chromium` errors).
 
 Record the device, Android version, WebView version and results when reporting.
+
+The browser suite also runs scripts/check-tools.mjs with a mock bridge. On hardware, check app renaming with the Android keyboard, Xiaomi shortcut availability, and single, double and hold behaviour with a physical remote. Confirm prior button targets and Home order survive updating. Exercise backup and restore on a test profile only.

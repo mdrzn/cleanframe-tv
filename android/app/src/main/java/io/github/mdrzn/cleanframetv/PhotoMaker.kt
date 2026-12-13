@@ -38,20 +38,21 @@ object PhotoMaker {
         quarter.recycle()
         val meta = PhotoMeta.from(luminanceGrid(base, QW, QH, 48, 27), 48, 27)
 
-        material(base, sigma = 7.0, saturation = 0.92f, scrim = false, File(mats, "$id-field-blur.jpg"))
-        val frost = material(base, sigma = 10.5, saturation = 1.0f, scrim = false, File(mats, "$id-field-frost.jpg"))
-        material(base, sigma = 3.5, saturation = 0.95f, scrim = true, File(mats, "$id-study-soft.jpg"))
-        scaled(frost, 320, 180).let { save(it, File(walls, "$id-panel.jpg"), 85); it.recycle() }
-        frost.recycle()
-
         // Clear: a light 2px softening at half resolution with a touch more saturation.
         val half = scaled(full, W / 2, H / 2)
+        full.recycle()
         val hp = IntArray((W / 2) * (H / 2)).also { half.getPixels(it, 0, W / 2, 0, 0, W / 2, H / 2) }
         saturate(hp, 1.06f)
         half.setPixels(hp, 0, W / 2, 0, 0, W / 2, H / 2)
         scaled(half, W, H).let { save(it, File(mats, "$id-field-clear.jpg"), 88); it.recycle() }
         half.recycle()
-        full.recycle()
+
+        material(base, sigma = 7.0, saturation = 0.92f, scrim = false, File(mats, "$id-field-blur.jpg")).recycle()
+        val frost = material(base, sigma = 10.5, saturation = 1.0f, scrim = false, File(mats, "$id-field-frost.jpg"))
+        material(base, sigma = 3.5, saturation = 0.95f, scrim = true, File(mats, "$id-study-soft.jpg")).recycle()
+        scaled(frost, 320, 180).let { save(it, File(walls, "$id-panel.jpg"), 85); it.recycle() }
+        frost.recycle()
+
         return meta
     }
 
@@ -82,7 +83,9 @@ object PhotoMaker {
 
     private fun save(bitmap: Bitmap, file: File, quality: Int) {
         val tmp = File(file.path + ".tmp")
-        FileOutputStream(tmp).use { bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it) }
+        FileOutputStream(tmp).use {
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it)) throw IOException("Could not encode $file")
+        }
         if (!tmp.renameTo(file)) throw IOException("Could not write $file")
     }
 

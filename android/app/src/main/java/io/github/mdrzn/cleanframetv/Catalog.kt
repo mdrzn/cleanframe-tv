@@ -15,7 +15,7 @@ data class InputCandidate(val inputId: String, val type: Int, val label: String,
 data class InputEntry(val entry: CatalogEntry, val inputId: String)
 
 /** An ADB configuration split into what the web interface stores and what the Android side keeps. */
-data class Config(val web: String, val inputNames: Map<String, String>, val buttons: Map<Int, String>?)
+data class Config(val web: String, val names: Map<String, String>, val buttons: Map<Int, String>?)
 
 /** Pure catalogue rules, kept free of Android types so they run as JVM unit tests. */
 object Catalog {
@@ -23,10 +23,11 @@ object Catalog {
     const val TYPE_HDMI = 1007
 
     /**
-     * One entry per package (the TV/leanback activity wins), without this launcher, sorted by name.
-     * System apps with only a phone-style entry (vendor services, the desk clock) are left out.
+     * One entry per package (the TV/leanback activity wins), without this launcher, sorted by name,
+     * with user-chosen names when set. System apps with only a phone-style entry (vendor services,
+     * the desk clock) are left out.
      */
-    fun apps(candidates: List<AppCandidate>, selfPackage: String): List<CatalogEntry> {
+    fun apps(candidates: List<AppCandidate>, selfPackage: String, customNames: Map<String, String> = emptyMap()): List<CatalogEntry> {
         val best = LinkedHashMap<String, AppCandidate>()
         for (candidate in candidates) {
             if (candidate.packageName == selfPackage) continue
@@ -35,8 +36,9 @@ object Catalog {
         }
         return best.values
             .filter { it.leanback || !it.system }
-            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
-            .map { CatalogEntry(it.packageName, it.label.trim().ifEmpty { it.packageName }, "app", "/icons/${it.packageName}.png") }
+            .map { CatalogEntry(it.packageName, customNames[it.packageName]?.trim()?.takeIf { name -> name.isNotEmpty() }
+                ?: it.label.trim().ifEmpty { it.packageName }, "app", "/icons/${it.packageName}.png") }
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
     }
 
     /** HDMI ports only (no tuners, AV, or per-device CEC children), with user-chosen names when set. */
@@ -59,8 +61,9 @@ object Catalog {
         return "input." + last.ifEmpty { "hdmi" }
     }
 
-    fun toJson(entries: List<CatalogEntry>): String = entries.joinToString(",", "[", "]") {
-        """{"appId":${quote(it.appId)},"name":${quote(it.name)},"kind":${quote(it.kind)},"icon":${quote(it.icon)}}"""
+    fun toJson(entries: List<CatalogEntry>, names: Map<String, String> = emptyMap()): String = entries.joinToString(",", "[", "]") {
+        val custom = if (it.appId in names) ""","custom":true""" else ""
+        """{"appId":${quote(it.appId)},"name":${quote(it.name)},"kind":${quote(it.kind)},"icon":${quote(it.icon)}$custom}"""
     }
 
     fun quote(value: String): String {
@@ -79,14 +82,17 @@ object Catalog {
 
     /**
      * Splits an ADB configuration (`--es config '<json>'`) into the part handed to the web interface,
-     * the HDMI input names and the remote button targets (null when the config doesn't mention buttons).
+     * the HDMI input and app names (`inputNames`, `appNames`) and the remote button targets (null when
+     * the config doesn't mention buttons).
      */
     fun splitConfig(json: String): Config {
         val obj = JSONObject(json)
         val names = LinkedHashMap<String, String>()
-        obj.optJSONObject("inputNames")?.let { map -> map.keys().forEach { key -> names[key] = map.optString(key) } }
+        for (key in listOf("inputNames", "appNames")) {
+            obj.optJSONObject(key)?.let { map -> map.keys().forEach { id -> names[id] = map.optString(id) } }
+            obj.remove(key)
+        }
         val buttons = obj.optJSONObject("buttons")?.let { buttonsOf(it) }
-        obj.remove("inputNames")
         obj.remove("buttons")
         return Config(obj.toString(), names, buttons)
     }

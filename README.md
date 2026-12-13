@@ -15,7 +15,8 @@ CleanFrame TV is an Android TV port of [CleanFrame](https://github.com/nthnclrk/
 - **Photo mode** hides everything except the photo, the clock and the photo's caption. Any key brings Home back.
 - **HDMI inputs as apps:** each HDMI port can sit on Home like an app (for example "Nintendo Switch" or "PC") and opens that input directly.
 - **All apps** lists installed TV apps and inputs. Choose up to nine for Home and arrange them with the remote.
-- **Hold OK on an app to close it** and free its memory. A short press opens it.
+- **Hold OK** to request closing a background app, or turn on **Settings → Android TV → Personalisation → Hold OK for app menu** to move, rename, change icons or view app info. A short press opens the app.
+- **Personalisation** also offers hidden apps, preferred clients, quick settings, double presses and holds, photo favourites, night mode, Italian and a local settings backup. See the [remote guide](docs/interaction-behaviour.md#personalisation-in-040).
 - **Remote buttons (optional):** in Settings → Android TV → Remote buttons, press a vendor button that apps normally can't use (such as Xiaomi's Mi or Netflix key) and choose the app or input it opens.
 - **24- or 12-hour clock**, defaulting to the TV's setting.
 - Back on Home does nothing, so you can't fall out of the launcher by accident.
@@ -39,7 +40,7 @@ Download the APK from [Releases](https://github.com/mdrzn/cleanframe-tv/releases
 
 ```sh
 adb connect <tv-address>:5555
-adb install CleanFrameTV-0.2.0.apk
+adb install CleanFrameTV-0.4.0.apk
 adb shell cmd package set-home-activity io.github.mdrzn.cleanframetv/.HomeActivity
 adb shell input keyevent KEYCODE_HOME
 ```
@@ -91,7 +92,7 @@ The [install guide](docs/install.md#configure-from-a-computer) lists every key a
 
 ## Network and privacy
 
-CleanFrame TV uses the network for one thing: when **Background → Photo source** is set to **Bing** (photo of the day), it downloads the latest photos from `www.bing.com` (at most every 12 hours, at 1920×1080, keeping the last eight on the TV). With the built-in wallpapers, which are the default, it makes no network requests. There are no accounts, analytics or ads. Bing photos are fetched for wallpaper use on your TV and are not redistributed with the app.
+CleanFrame TV uses the network for one thing: when **Background → Photo source** is set to **Bing** (photo of the day), it downloads the latest photos from `www.bing.com` (at most every 12 hours, at 1920×1080, keeping the last eight plus favourites and the locked photo on the TV). With the built-in wallpapers, which are the default, it makes no network requests. The optional offline indicator reads Android’s active network state locally. There are no accounts, analytics or ads. Bing photos are fetched for wallpaper use on your TV and are not redistributed with the app.
 
 The optional remote-button service is an Android accessibility service. Android lets such a service see key presses so it can catch the buttons you assign. It acts only on those, passes every other key through, stores nothing and cannot read the screen. It stays off unless you enable it.
 
