@@ -1,6 +1,4 @@
-# CleanFrame TV
-
-[![Release downloads](https://img.shields.io/github/downloads/mdrzn/cleanframe-tv/total?color=2ea44f)](https://github.com/mdrzn/cleanframe-tv/releases)
+# CleanFrame TV <a href="https://github.com/mdrzn/cleanframe-tv/releases"><img align="right" height="20" src="https://img.shields.io/github/downloads/mdrzn/cleanframe-tv/total?color=2ea44f" alt="Release downloads"></a>
 
 A quieter home screen for Android TV. Your apps and HDMI inputs, a photograph and the time, with an interface made for the TV remote.
 
